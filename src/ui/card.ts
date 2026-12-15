@@ -10,6 +10,8 @@ function pulse(card: HTMLElement): void {
   card.classList.add("card-in");
 }
 
+const simText = (r: { passed: number; total: number }) => (r.total === 0 ? "sim test timed out" : `sim ${r.passed}/${r.total}`);
+
 export function showEmptyCard(card: HTMLElement): void {
   card.hidden = false;
   card.innerHTML = `<p class="card-empty">No patches yet. Pick a chip or type your own.</p>`;
@@ -73,8 +75,8 @@ export function showResult(card: HTMLElement, r: PatchResult): void {
       ? `<p class="card-flag mono">STUB: no model call</p>`
       : "";
   const note = r.fixture
-    ? `<p class="card-note mono">no model call · end to end ${fmtInt(r.totalMs)} ms · sim ${r.passed}/${r.total} · attempt ${r.attempts}</p>`
-    : `<p class="card-note mono">model ${esc(r.model.id)} · model ${fmtInt(r.upstreamMs)} ms · end to end ${fmtInt(r.totalMs)} ms · sim ${r.passed}/${r.total} · attempt ${r.attempts}</p>`;
+    ? `<p class="card-note mono">no model call · end to end ${fmtInt(r.totalMs)} ms · ${simText(r)} · attempt ${r.attempts}</p>`
+    : `<p class="card-note mono">model ${esc(r.model.id)} · model ${fmtInt(r.upstreamMs)} ms · end to end ${fmtInt(r.totalMs)} ms · ${simText(r)} · attempt ${r.attempts}</p>`;
   const diff = diffHtml(r.diff);
   const details = diff
     ? `<details class="card-diff"><summary>Diff</summary><pre>${diff}</pre></details>`
