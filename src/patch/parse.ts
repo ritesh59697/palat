@@ -1,6 +1,6 @@
 import { HOOK_NAMES } from "../engine/types.ts";
 
-export class PatchParseError extends Error {}
+export class PatchParseError extends Error { override name = "PatchParseError"; }
 export interface ParsedPatch { summary: string; hooks: Record<string, string> }
 
 /**

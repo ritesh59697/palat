@@ -2,7 +2,7 @@ import { SANDBOX } from "../engine/config.ts";
 import { mergeHooks, CompileError } from "../sandbox/compile.ts";
 import { runTestInSandbox, type LiveGame, type Spawn } from "../sandbox/host.ts";
 import type { HookSources } from "../engine/types.ts";
-import { lineDiff, parsePatch, type DiffLine } from "./parse.ts";
+import { lineDiff, parsePatch, PatchParseError, type DiffLine } from "./parse.ts";
 
 export interface PatchResult {
   id: string; result: "applied" | "rolled_back"; reason?: string; summary: string;
@@ -48,7 +48,7 @@ export async function applyRequest(game: LiveGame, spawn: Spawn, request: string
     } catch (err) {
       failure = (err as Error).message;
       last = { ...common, summary: "", diff: {}, passed: 0, total: 0 };
-      if (!(err instanceof CompileError) && (err as Error).name !== "PatchParseError") throw err;
+      if (!(err instanceof CompileError) && !(err instanceof PatchParseError)) throw err;
     }
   }
   return finish({ ...last, result: "rolled_back", reason: failure } as PatchResult, t0);
