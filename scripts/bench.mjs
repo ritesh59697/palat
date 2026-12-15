@@ -21,7 +21,7 @@ for (const model of models) {
     const res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model, messages, max_tokens: maxTokens }),
+      body: JSON.stringify({ model, messages, max_tokens: maxTokens, ...(process.env.PATCH_REASONING_EFFORT ? { reasoning_effort: process.env.PATCH_REASONING_EFFORT } : {}) }),
     });
     const body = await res.json().catch(() => ({}));
     const ms = Math.round(performance.now() - t0);
