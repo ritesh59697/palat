@@ -1,16 +1,40 @@
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+
 import { GAME } from "./engine/config.ts";
 import { DEFAULT_HOOKS } from "./engine/defaults.ts";
 import type { Input } from "./engine/types.ts";
 import { browserSpawn, LiveGame } from "./sandbox/host.ts";
-import { applyRequest, type PatchResult } from "./patch/loop.ts";
+import { applyRequest } from "./patch/loop.ts";
 import { draw } from "./render.ts";
+import { showEmptyCard, showError, showPatching, showResult } from "./ui/card.ts";
+import { mountHow } from "./ui/how.ts";
+import { addSessionRow, mountMeasured } from "./ui/measured.ts";
+import { STARTERS } from "./ui/starters.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const ctx = canvas.getContext("2d")!;
 const form = document.querySelector<HTMLFormElement>("#ask")!;
 const reqEl = document.querySelector<HTMLInputElement>("#req")!;
-const modelEl = document.querySelector<HTMLSelectElement>("#model")!;
-const card = document.querySelector<HTMLDivElement>("#card")!;
+const patchBtn = document.querySelector<HTMLButtonElement>("#patch-btn")!;
+const card = document.querySelector<HTMLElement>("#card")!;
+const rulesChip = document.querySelector<HTMLElement>("#rules-chip")!;
+const startersEl = document.querySelector<HTMLElement>("#starters")!;
+
+const LOGICAL_W = canvas.width;
+const LOGICAL_H = canvas.height;
+
+function fitCanvas(): void {
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.round(LOGICAL_W * dpr);
+  const height = Math.round(LOGICAL_H * dpr);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
 const keys = new Set<string>();
 let jumpQueued = false;
@@ -21,43 +45,111 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => { if (["Space", "ArrowUp", "KeyW"].includes(e.code)) keys.delete("jump"); keys.delete(e.code); });
 
-function esc(s: string) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!); }
-function showCard(r: PatchResult | { error: string }) {
-  card.hidden = false;
-  if ("error" in r) { card.innerHTML = `<p>Request failed: ${esc(r.error)}</p>`; return; }
-  const diff = Object.entries(r.diff).map(([k, d]) => `<b>${k}</b>\n` + d.filter((l) => l.op !== " ")
-    .map((l) => `<span class="${l.op === "+" ? "add" : "del"}">${l.op} ${esc(l.text)}</span>`).join("\n")).join("\n");
-  card.innerHTML = `<p><b>${r.result === "applied" ? "Applied" : "Rolled back"}</b> ${r.fallback ? '<span class="stub">FALLBACK: canned reply, model unavailable</span>' : r.stub ? '<span class="stub">STUB, no model call</span>' : ""}
-    ${esc(r.summary)}${r.reason ? ` — ${esc(r.reason)}` : ""}<br>
-    model ${esc(r.model.label)} (${esc(r.model.id)}) · model ${r.upstreamMs} ms · total ${r.totalMs} ms · sim ${r.passed}/${r.total} · attempts ${r.attempts}</p><pre>${diff}</pre>`;
+let applied = 0;
+let modelLabel = "";
+let busy = false;
+
+function updateRulesChip(): void {
+  rulesChip.textContent = `rules v${applied + 1} live`;
+  rulesChip.title = `${applied} applied patch${applied === 1 ? "" : "es"}`;
 }
 
-async function boot() {
-  const health = await fetch("/api/health").then((r) => r.json()).catch(() => null);
-  for (const label of (health?.models as string[] | undefined) ?? []) modelEl.add(new Option(label, label));
+function setBusy(value: boolean): void {
+  patchBtn.disabled = value;
+  for (const button of startersEl.querySelectorAll<HTMLButtonElement>("button")) button.disabled = value;
+}
+
+function renderStarters(onPick: (text: string) => void): void {
+  startersEl.replaceChildren();
+  for (const starter of STARTERS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "starter";
+    button.dataset.prompt = starter.text;
+    button.append(document.createTextNode(starter.text));
+    if (starter.tag) {
+      const tag = document.createElement("span");
+      tag.className = "tag mono";
+      tag.textContent = starter.tag;
+      button.append(tag);
+    }
+    button.addEventListener("click", () => {
+      reqEl.value = starter.text;
+      onPick(starter.text);
+    });
+    startersEl.append(button);
+  }
+}
+
+async function boot(): Promise<void> {
+  updateRulesChip();
+  showEmptyCard(card);
+  try { mountHow(); } catch (err) { console.error("how-it-works fragment", err); }
+  mountMeasured();
+
+  const health = (await fetch("/api/health")
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null)) as { models?: string[]; stub?: boolean } | null;
+  modelLabel = health?.models?.[0] ?? "";
   if (health?.stub) document.title = "Palat (STUB model)";
 
   const game = new LiveGame(browserSpawn, DEFAULT_HOOKS, (e) => console.info("sandbox", e.type, e.detail ?? ""));
-  await game.start();
+  try {
+    await game.start();
+  } catch (err) {
+    showError(card, `sandbox: ${(err as Error).message}`);
+    return;
+  }
 
-  form.addEventListener("submit", async (ev) => {
+  async function submit(text: string): Promise<void> {
+    if (busy || !text) return;
+    busy = true;
+    setBusy(true);
+    const started = performance.now();
+    const stopTicker = showPatching(card, text);
+    try {
+      if (!modelLabel) throw new Error("service_unreachable");
+      const result = await applyRequest(game, browserSpawn, text, modelLabel);
+      stopTicker();
+      showResult(card, result);
+      if (result.result === "applied") {
+        applied += 1;
+        updateRulesChip();
+      }
+      addSessionRow({ at: new Date(), request: text, modelId: result.model.id, ms: result.totalMs, result: result.result });
+    } catch (err) {
+      stopTicker();
+      const message = (err as Error).message;
+      showError(card, message);
+      addSessionRow({ at: new Date(), request: text, modelId: null, ms: performance.now() - started, result: "failed" });
+    } finally {
+      busy = false;
+      setBusy(false);
+    }
+  }
+
+  form.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const text = reqEl.value.trim();
-    if (!text) return;
-    card.hidden = false; card.textContent = "Patching… the game keeps running.";
-    try { showCard(await applyRequest(game, browserSpawn, text, modelEl.value)); } catch (err) { showCard({ error: (err as Error).message }); }
+    if (text) void submit(text);
   });
+  renderStarters((text) => void submit(text));
 
-  let last = performance.now(), acc = 0;
+  addEventListener("resize", fitCanvas);
+
+  let last = performance.now();
+  let acc = 0;
   const frame = async (now: number) => {
-    acc = Math.min(acc + (now - last) / 1000, GAME.tickSeconds * GAME.maxTicksPerFrame); last = now;
+    acc = Math.min(acc + (now - last) / 1000, GAME.tickSeconds * GAME.maxTicksPerFrame);
+    last = now;
     const ticks = Math.floor(acc / GAME.tickSeconds);
     acc -= ticks * GAME.tickSeconds;
     const input: Input = { left: keys.has("ArrowLeft") || keys.has("KeyA"), right: keys.has("ArrowRight") || keys.has("KeyD"), jumpPressed: jumpQueued, jumpHeld: keys.has("jump") };
     if (ticks > 0) { jumpQueued = false; await game.step(input, ticks, GAME.tickSeconds); }
-    if (game.world) draw(ctx, game.world, canvas.width);
+    if (game.world) { fitCanvas(); draw(ctx, game.world, LOGICAL_W, LOGICAL_H); }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
+
 void boot();

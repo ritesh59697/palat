@@ -4,16 +4,166 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Palat</title>
+  <meta name="description" content="Say a rule. A model patches one rule, a sandbox tests it, and the game swaps it in without pausing." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
-<body>
+<body id="top">
+  <header class="nav-shell">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="#top">
+        <img src="/favicon.svg" alt="" />
+        <span class="wordmark">Palat</span>
+      </a>
+      <div class="nav-links">
+        <a href="#play">Play</a>
+        <a href="#how">How it works</a>
+        <a href="#measured">Measured</a>
+      </div>
+      <a class="pill ghost nav-verify" href="#measured">Verify in 2 minutes</a>
+      <a class="pill solid nav-play" href="#play">Play now</a>
+    </nav>
+  </header>
+
   <main>
-    <canvas id="game" width="960" height="600"></canvas>
-    <aside>
-      <form id="ask"><input id="req" autocomplete="off" maxlength="300" placeholder="Say a rule: coins run away from me" /><select id="model"></select><button>Patch</button></form>
-      <div id="card" hidden></div>
-    </aside>
+    <section class="hero">
+      <div class="container">
+        <p class="label mono">A game you rewrite while you play</p>
+        <h1><span>Say a rule.</span><span class="h1-dim">The game rewrites itself.</span></h1>
+        <p class="lead">Type what you want to change. A model patches one rule, a sandbox tests it, and the game swaps it in without pausing. A bad patch rolls back.</p>
+        <div class="cta-row">
+          <a class="pill solid" href="#play">Play now
+            <span class="arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
+            </span>
+          </a>
+          <a class="pill ghost" href="#how">How it is checked</a>
+        </div>
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Tested in a sandbox first</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Bad patches roll back</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>The game never pauses</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="play" class="play">
+      <div class="art-band" aria-hidden="true"></div>
+      <div class="container stage">
+        <div class="window-wrap">
+          <div class="window">
+            <div class="titlebar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-title mono">palat / level 1</span>
+              <span id="rules-chip" class="chip chip-live mono">rules v1 live</span>
+            </div>
+            <canvas id="game" width="960" height="600" aria-label="Palat game"></canvas>
+          </div>
+          <aside id="card" class="patch-card" aria-live="polite">
+            <p class="card-empty">No patches yet. Pick a chip or type your own.</p>
+          </aside>
+        </div>
+
+        <p class="controls mono">ARROWS OR A/D MOVE, SPACE JUMP (twice for double jump).</p>
+
+        <div class="prompt-bar">
+          <form id="ask" class="ask">
+            <label class="sr-only" for="req">Describe a rule change</label>
+            <input id="req" name="req" type="text" autocomplete="off" placeholder="coins run away from me" />
+            <button id="patch-btn" class="pill solid ask-submit" type="submit">Patch</button>
+          </form>
+          <span class="helper mono">Enter to send</span>
+        </div>
+
+        <div id="starters" class="chips" role="group" aria-label="Starter rules"></div>
+      </div>
+    </section>
+
+    <section id="how" class="how">
+      <div class="container">
+        <p class="label mono">How it is checked</p>
+        <h2>Three steps. No pause.</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num mono">01</span>
+            <h3>You type a rule.</h3>
+            <div class="step-body">
+              <span class="request-chip" data-how-request></span>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num mono">02</span>
+            <h3>A model patches one rule.</h3>
+            <div class="step-body">
+              <p class="step-tag mono">example</p>
+              <pre class="mini-diff" data-how-diff></pre>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num mono">03</span>
+            <h3>A sandbox checks it.</h3>
+            <div class="step-body">
+              <p class="step-tag mono" data-how-count></p>
+              <ol class="check-list mono" data-how-checks></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="measured" class="measured">
+      <div class="container">
+        <p class="label mono band-label">Measured</p>
+        <h2>Measured, not claimed</h2>
+        <p class="band-lead">Every figure below is read from this build's benchmark log, <code class="mono" data-bench-source></code>.</p>
+
+        <div class="bench-stats">
+          <div class="stat"><span class="stat-k mono">Calls</span><span class="stat-v mono" data-stat="calls"></span></div>
+          <div class="stat"><span class="stat-k mono">Median</span><span class="stat-v mono" data-stat="median"></span></div>
+          <div class="stat"><span class="stat-k mono">Fastest</span><span class="stat-v mono" data-stat="fastest"></span></div>
+          <div class="stat"><span class="stat-k mono">Slowest</span><span class="stat-v mono" data-stat="slowest"></span></div>
+          <div class="stat"><span class="stat-k mono">Truncated replies</span><span class="stat-v mono" data-stat="truncated"></span></div>
+        </div>
+
+        <div class="bench-block">
+          <p class="label mono">Share by served model</p>
+          <div class="bench-models" data-bench-models></div>
+        </div>
+
+        <div class="bench-block">
+          <p class="label mono">Call time, one bar per call</p>
+          <div class="chart-scroll">
+            <div class="chart" data-bench-chart></div>
+          </div>
+        </div>
+
+        <div class="session">
+          <h3>This session</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>Request</th><th>Served model</th><th>MS</th><th>Result</th></tr>
+              </thead>
+              <tbody data-session-body></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="footnote mono">Latency is for one patch request. Run <code>npm run bench</code> to reproduce.</p>
+      </div>
+    </section>
   </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="#top">
+        <img src="/favicon.svg" alt="" />
+        <span class="wordmark">Palat</span>
+      </a>
+      <p>Built for the Fireworks Ultra-fast Buildathon. Code written with Claude Code via Fireworks Nexus and Claude; see AI disclosure in the README.</p>
+    </div>
+  </footer>
+
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

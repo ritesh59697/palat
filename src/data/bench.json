@@ -1,0 +1,139 @@
+{
+  "source": "proof/latency-bench.jsonl",
+  "latestAt": "2026-12-15T06:58:26.984Z",
+  "rows": 20,
+  "calls": 20,
+  "failed": 0,
+  "medianMs": 1579,
+  "fastestMs": 1441,
+  "slowestMs": 2296,
+  "truncated": 0,
+  "byModel": [
+    {
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "count": 20
+    }
+  ],
+  "callTimes": [
+    {
+      "at": "2026-12-15T06:57:55.497Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2263,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:57:57.526Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2028,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:57:59.006Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1480,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:01.238Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2231,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:02.792Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1553,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:04.275Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1480,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:05.838Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1562,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:07.324Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1485,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:08.945Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1622,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:10.421Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1475,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:12.014Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1593,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:13.607Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1593,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:15.188Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1581,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:16.629Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1441,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:18.193Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1564,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:19.764Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1570,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:21.473Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1709,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:23.769Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 2296,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:25.407Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1637,
+      "finish": "stop"
+    },
+    {
+      "at": "2026-12-15T06:58:26.984Z",
+      "served": "deepseek-v4p1-flash-1017-ultrafast",
+      "ms": 1577,
+      "finish": "stop"
+    }
+  ]
+}
