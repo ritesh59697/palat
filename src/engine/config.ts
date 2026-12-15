@@ -35,6 +35,7 @@ export const SANDBOX = {
   testTimeoutMs: 3000,
   stepTimeoutMs: 250,
   maxHookChars: 4000,
+  minRunDistance: 120,
 } as const;
 
 export type Cfg = typeof GAME;

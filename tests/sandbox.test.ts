@@ -10,9 +10,9 @@ import { nodeSpawn, withHook } from "./helpers.ts";
 
 const T = 1500; // test-only kill timeout
 
-test("default rules pass the sim gate (12 checks)", () => {
+test("default rules pass the sim gate (13 checks)", () => {
   const r = runSim(compileHooks(DEFAULT_HOOKS));
-  assert.equal(r.total, 12);
+  assert.equal(r.total, 13);
   assert.ok(r.ok, JSON.stringify(r.checks.filter((c) => !c.pass)));
 });
 
@@ -98,4 +98,9 @@ test("rules that push entities into the floor are corrected by the engine", () =
   for (let i = 0; i < 240; i++) step(w, h, { left: false, right: false, jumpPressed: false, jumpHeld: false }, GAME.tickSeconds);
   for (const c of w.entities.filter((e) => e.kind === "coin"))
     for (const p of w.platforms) assert.ok(!(c.x < p.x + p.w && c.x + c.w > p.x && c.y < p.y + p.h && c.y + c.h > p.y), `coin ${c.id} inside platform`);
+});
+
+test("a rule that freezes the player fails the gate", async () => {
+  const r = await runTestInSandbox(nodeSpawn, withHook("playerControl", "function (w, input, dt) { w.player.vx = 0; w.player.vy = 0; }"), T);
+  assert.equal(r.ok, false); assert.ok(r.report?.checks.some((c) => !c.pass && /can move/.test(c.name)));
 });

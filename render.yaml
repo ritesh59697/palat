@@ -39,7 +39,9 @@ services:
       - key: TRUST_PROXY
         value: "1"
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3"
+      - key: CLIENT_IP_HEADER
+        value: "true-client-ip"
       - key: PROOF_DIR
         value: "proof"
       - key: PATCH_REASONING_EFFORT

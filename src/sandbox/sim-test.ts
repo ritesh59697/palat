@@ -44,6 +44,7 @@ export function runSim(hooks: Hooks): SimReport {
   for (const sc of SCENARIOS) {
     const w = createWorld();
     const r = rng(SANDBOX.simSeed);
+    const startX = w.player.x;
     let threw: string | null = null;
     let bad: string | null = null;
     const s0 = performance.now();
@@ -60,6 +61,11 @@ export function runSim(hooks: Hooks): SimReport {
     bad = bad ?? invariants(w);
     checks.push({ name: `${sc.name}: no throw`, pass: !threw, detail: threw ?? undefined });
     checks.push({ name: `${sc.name}: world valid`, pass: !bad, detail: bad ?? undefined });
+    if (sc.name === "run-right") {
+      const moved = w.player.x - startX;
+      checks.push({ name: "run-right: player can move", pass: moved >= SANDBOX.minRunDistance || w.status !== "playing",
+        detail: `moved ${moved.toFixed(0)} px, needs ${SANDBOX.minRunDistance}` });
+    }
     checks.push({ name: `${sc.name}: frame budget`, pass: perTick <= SANDBOX.frameBudgetMs,
       detail: `${perTick.toFixed(3)} ms/tick, limit ${SANDBOX.frameBudgetMs}` });
   }

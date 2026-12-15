@@ -59,22 +59,22 @@ async function startedGame(): Promise<LiveGame> {
   return g;
 }
 
-test("a good patch is applied, passes 12/12, swaps rules and posts the outcome", async () => {
+test("a good patch is applied, passes the full sim gate, swaps rules and posts the outcome", async () => {
   const f = installFetch([reply({ id: "good-1", text: GOOD_TEXT })]);
   const g = await startedGame();
   try {
     const r = await applyRequest(g, nodeSpawn, "make the tick do nothing extra", "test-model");
     assert.equal(r.result, "applied");
     assert.equal(r.attempts, 1);
-    assert.equal(r.passed, 12);
-    assert.equal(r.total, 12);
+    assert.equal(r.passed, 13);
+    assert.equal(r.total, 13);
     assert.equal(r.id, "good-1");
     assert.equal(g.lastGood.onTick, GOOD_HOOK, "live rules should be the patched onTick");
     assert.equal(f.outcome.length, 1);
     assert.equal(f.outcome[0].id, "good-1");
     assert.equal(f.outcome[0].result, "applied");
-    assert.equal(f.outcome[0].passed, 12);
-    assert.equal(f.outcome[0].total, 12);
+    assert.equal(f.outcome[0].passed, 13);
+    assert.equal(f.outcome[0].total, 13);
   } finally { g.stop(); f.restore(); }
 });
 

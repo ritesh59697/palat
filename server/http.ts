@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { clientIp } from "./client-ip.ts";
 import { loadServerConfig } from "./config.ts";
 import { createPatchHandler } from "./patch-handler.ts";
 
@@ -23,15 +24,7 @@ export function createApi(env: Env) {
     log: (row) => appendFileSync(file, JSON.stringify(row) + "\n"),
   });
   const maxBody = (cfg.maxSourceChars + cfg.maxRequestChars) * 4;
-  // Behind N trusted proxies each one appends the address it saw, so the client is N entries from the right.
-  const ipOf = (req: IncomingMessage) => {
-    if (cfg.trustProxy) {
-      const hops = String(req.headers["x-forwarded-for"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-      const ip = hops[hops.length - cfg.proxyHops];
-      if (ip) return ip;
-    }
-    return req.socket.remoteAddress || "unknown";
-  };
+  const ipOf = (req: IncomingMessage) => clientIp(req, cfg);
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = (req.url ?? "").split("?")[0];
