@@ -4,7 +4,7 @@ export interface ServerCfg {
   apiKey: string; baseUrl: string; models: ModelCfg[];
   maxOutputTokens: number; temperature: number; maxRequestChars: number; maxSourceChars: number;
   spendCapUsd: number; rateMax: number; rateWindowMs: number; upstreamTimeoutMs: number;
-  reasoningEffort: string; stub: boolean; fallback: boolean; trustProxy: boolean; proofDir: string; port: number;
+  reasoningEffort: string; stub: boolean; fallback: boolean; trustProxy: boolean; proxyHops: number; proofDir: string; port: number;
 }
 type Env = Record<string, string | undefined>;
 
@@ -28,7 +28,7 @@ export function loadServerConfig(env: Env): ServerCfg {
     maxOutputTokens: num("PATCH_MAX_OUTPUT_TOKENS"), temperature: num("PATCH_TEMPERATURE"),
     maxRequestChars: num("PATCH_MAX_REQUEST_CHARS"), maxSourceChars: num("PATCH_MAX_SOURCE_CHARS"),
     spendCapUsd: num("SPEND_CAP_USD"), rateMax: num("RATE_LIMIT_MAX"), rateWindowMs: num("RATE_LIMIT_WINDOW_MS"),
-    upstreamTimeoutMs: num("UPSTREAM_TIMEOUT_MS"), reasoningEffort: str("PATCH_REASONING_EFFORT", true), stub, fallback: env.PATCH_FALLBACK === "1", trustProxy: env.TRUST_PROXY === "1",
+    upstreamTimeoutMs: num("UPSTREAM_TIMEOUT_MS"), reasoningEffort: str("PATCH_REASONING_EFFORT", true), stub, fallback: env.PATCH_FALLBACK === "1", trustProxy: env.TRUST_PROXY === "1", proxyHops: env.TRUST_PROXY === "1" ? num("TRUST_PROXY_HOPS") : 0,
     proofDir: str("PROOF_DIR"), port: num("PORT"),
   };
   if (bad.length) throw new ConfigError([...new Set(bad)]);

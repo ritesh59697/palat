@@ -23,8 +23,15 @@ export function createApi(env: Env) {
     log: (row) => appendFileSync(file, JSON.stringify(row) + "\n"),
   });
   const maxBody = (cfg.maxSourceChars + cfg.maxRequestChars) * 4;
-  const ipOf = (req: IncomingMessage) =>
-    (cfg.trustProxy && String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim()) || req.socket.remoteAddress || "unknown";
+  // Behind N trusted proxies each one appends the address it saw, so the client is N entries from the right.
+  const ipOf = (req: IncomingMessage) => {
+    if (cfg.trustProxy) {
+      const hops = String(req.headers["x-forwarded-for"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+      const ip = hops[hops.length - cfg.proxyHops];
+      if (ip) return ip;
+    }
+    return req.socket.remoteAddress || "unknown";
+  };
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const url = (req.url ?? "").split("?")[0];
