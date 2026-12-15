@@ -9,7 +9,7 @@ Built for the Fireworks Ultra-fast Buildathon (project started Dec 15, 2026). Pe
 ## Verify in 2 minutes
 
 1. `npm install` then `cp .env.example .env`. Set `FIREWORKS_API_KEY` (your own key) in `.env`, or set `PATCH_STUB=1` to run with canned replies (every stub reply is labelled STUB on screen).
-2. `npm test` : 37 tests, about 10 s. They cover the engine, the sandbox kill on an infinite loop, the sim gate, the patch parser, the proxy's spend cap and rate limit, the HTTP API and the client patch loop.
+2. `npm test` : 50 tests, about 10 s. They cover the engine, the sandbox kill on an infinite loop, the sim gate, the patch parser, the proxy's spend cap and rate limit, the HTTP API and the client patch loop.
 3. `npm run dev`, open the page, click "coins run away from me". The card shows the served model id, model time, end-to-end time and `13/13` sim checks. Click "Test the safety net": a fixed, deliberately broken rule (an infinite loop, no model call) goes through the real sandbox and must show ROLLED BACK while the game keeps moving. (Free-text requests like "make the game hang" go to the model, which may answer in some other way; the page labels what it did.)
 4. `npm run bench` times 20 direct calls (needs a real key). The page's Measured band is generated from `proof/latency-bench.jsonl` by `npm run bench:summary`.
 
