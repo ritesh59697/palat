@@ -1,13 +1,12 @@
 import { DEFAULT_HOOKS } from "../engine/defaults.ts";
 import { lineDiff, parsePatch } from "../patch/parse.ts";
-import { compileHooks } from "../sandbox/compile.ts";
-import { runSim } from "../sandbox/sim-test.ts";
+import { browserSpawn, runTestInSandbox } from "../sandbox/host.ts";
 import { stubReply } from "../../server/stub.ts";
 import { esc } from "./dom.ts";
 import { STARTERS } from "./starters.ts";
 
 /** Renders the three real fragments: the request, a real stub diff, and the real sim check names. */
-export function mountHow(): void {
+export async function mountHow(): Promise<void> {
   const request = STARTERS[0].text;
   const requestSlot = document.querySelector<HTMLElement>("[data-how-request]");
   if (requestSlot) requestSlot.textContent = request;
@@ -26,7 +25,9 @@ export function mountHow(): void {
     diffSlot.innerHTML = `<span class="dl-hook">@@ ${esc(hook)}</span>${body}`;
   }
 
-  const report = runSim(compileHooks(DEFAULT_HOOKS));
+  // Rules only ever compile inside the worker, including these defaults.
+  const { report, error } = await runTestInSandbox(browserSpawn, DEFAULT_HOOKS);
+  if (!report) throw new Error(error);
   const countSlot = document.querySelector<HTMLElement>("[data-how-count]");
   if (countSlot) countSlot.textContent = `${report.total} checks`;
   const listSlot = document.querySelector<HTMLElement>("[data-how-checks]");

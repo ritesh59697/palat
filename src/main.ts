@@ -162,7 +162,7 @@ async function boot(): Promise<void> {
   if (navShell && "ResizeObserver" in window) new ResizeObserver(syncNavHeight).observe(navShell);
   void document.fonts?.ready.then(syncNavHeight).catch(() => {});
   showEmptyCard(card);
-  try { mountHow(); } catch (err) { console.error("how-it-works fragment", err); }
+  mountHow().catch((err) => console.error("how-it-works fragment", err));
   mountMeasured();
 
   const health = (await fetch("/api/health")

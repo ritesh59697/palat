@@ -3,12 +3,12 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { createApi } from "./http.ts";
 import { loadServerConfig } from "./config.ts";
+import { cspFor } from "./csp.ts";
 
 const cfg = loadServerConfig(process.env);
 const api = createApi(process.env);
 const root = join(process.cwd(), "dist");
 const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".json": "application/json" };
-const csp = "default-src 'self'; connect-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'";
 
 createServer((req, res) => {
   api(req, res, async () => {
@@ -18,7 +18,7 @@ createServer((req, res) => {
     try {
       const data = await readFile(file);
       res.setHeader("content-type", types[extname(file)] ?? "application/octet-stream");
-      res.setHeader("content-security-policy", csp);
+      res.setHeader("content-security-policy", cspFor(path));
       res.end(data);
     } catch { res.statusCode = 404; res.end("not found"); }
   });
