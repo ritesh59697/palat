@@ -72,7 +72,7 @@ export function createPatchHandler(deps: HandlerDeps) {
       const res = await fetchImpl(`${cfg.baseUrl}/chat/completions`, {
         method: "POST", signal: ctl.signal,
         headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
-        body: JSON.stringify({ model: model.id, messages, max_tokens: cfg.maxOutputTokens, temperature: cfg.temperature }),
+        body: JSON.stringify({ model: model.id, messages, max_tokens: cfg.maxOutputTokens, temperature: cfg.temperature, ...(cfg.reasoningEffort ? { reasoning_effort: cfg.reasoningEffort } : {}) }),
       });
       const ms = now() - t0;
       if (!res.ok) {
