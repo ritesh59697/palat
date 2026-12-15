@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Palat</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <main>
+    <canvas id="game" width="960" height="600"></canvas>
+    <aside>
+      <form id="ask"><input id="req" autocomplete="off" maxlength="300" placeholder="Say a rule: coins run away from me" /><select id="model"></select><button>Patch</button></form>
+      <div id="card" hidden></div>
+    </aside>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

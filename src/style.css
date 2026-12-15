@@ -1,0 +1,10 @@
+/* Placeholder styling only. The designed UI (brand kit, art world) is a later pass. */
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #f4efe4; color: #1b1b1b; }
+main { display: flex; gap: 16px; padding: 16px; flex-wrap: wrap; }
+canvas { background: #dfe9f0; max-width: 100%; border: 1px solid #1b1b1b; }
+aside { flex: 1; min-width: 300px; }
+form { display: flex; gap: 8px; }
+input { flex: 1; padding: 8px; }
+pre { background: #fff; padding: 8px; overflow: auto; max-height: 360px; font-size: 12px; }
+.add { color: #0a6; } .del { color: #b00; }
+.stub { background: #ffd54a; padding: 2px 6px; }

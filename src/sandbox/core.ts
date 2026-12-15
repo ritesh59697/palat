@@ -36,7 +36,7 @@ export function createSandbox(post: (m: FromWorker) => void) {
         if (!hooks) throw new CompileError("not loaded");
         const before = snapshot(world);
         try {
-          for (let i = 0; i < m.ticks; i++) step(world, hooks, m.input, m.dt);
+          for (let i = 0; i < m.ticks; i++) step(world, hooks, i === 0 ? m.input : { ...m.input, jumpPressed: false }, m.dt);
           post({ type: "frame", world: snapshot(world) });
         } catch (err) {
           world = restore(before);
