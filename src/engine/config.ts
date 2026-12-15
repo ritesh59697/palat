@@ -1,0 +1,29 @@
+// Single place for game and sandbox tunables. Nothing else in src/ carries magic numbers.
+export const GAME = {
+  tickSeconds: 1 / 60,
+  gravity: 1800,
+  moveSpeed: 260,
+  jumpSpeed: 640,
+  maxJumps: 2,
+  springSpeed: 900,
+  coinValue: 10,
+  lives: 3,
+  invulnSeconds: 1.2,
+  stompWindow: 14,
+  worldW: 2400,
+  worldH: 600,
+  fallMargin: 200,
+  maxEntities: 120,
+  maxTicksPerFrame: 4,
+} as const;
+
+export const SANDBOX = {
+  simTicks: 600,
+  simSeed: 20261215,
+  frameBudgetMs: 2,
+  testTimeoutMs: 3000,
+  stepTimeoutMs: 250,
+  maxHookChars: 4000,
+} as const;
+
+export type Cfg = typeof GAME;
