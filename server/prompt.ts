@@ -16,6 +16,9 @@ Rules you may rewrite, with exact signatures: ${HOOK_NAMES.join(", ")}.
 - onTick(w, dt): once per tick, after everything else.
 - onFall(w): the player fell out of the world.
 
+Keep earlier behaviour: the rules you are shown already include the player's earlier changes. Keep them working unless the new request replaces them; never delete a branch you were not asked to change.
+Make the change visible: if the request turns one kind of thing into another (for example spikes into springs), set e.kind in entityUpdate so the game draws it as the new kind, and change its size if needed; do not only change what happens on touch. Prefer changes the player can see within two seconds.
+
 Constraints: plain JavaScript, no imports, no network, no timers, no loops that can run long, no unbounded spawning. Use w.cfg values instead of new magic numbers where one exists. Change as little as possible: return only the rules that must change, each complete.
 
 Reply in exactly this format and nothing else:

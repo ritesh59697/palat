@@ -49,8 +49,9 @@ def coin(cx, cy, R, ang):
     img = np.where(face, np.clip(tone, 0, 1), img)
 
 # flip strip along a parabolic arc
-steps = [(0.12, 0.62, 0.0), (0.29, 0.40, 0.55), (0.48, 0.26, 1.35), (0.67, 0.38, 2.1), (0.84, 0.60, 2.75)]
+trio = len(sys.argv) > 4 and sys.argv[4] == 'trio'
+steps = [(0.17, 0.62, 0.35), (0.50, 0.34, 1.45), (0.83, 0.60, 2.55)] if trio else [(0.12, 0.62, 0.0), (0.29, 0.40, 0.55), (0.48, 0.26, 1.35), (0.67, 0.38, 2.1), (0.84, 0.60, 2.75)]
 for fx, fy, a in steps:
-    coin(fx * W, fy * H, H * 0.17, a)
+    coin(fx * W, fy * H, H * (0.30 if trio else 0.17), a)
 # soft contact shadow ellipses
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)

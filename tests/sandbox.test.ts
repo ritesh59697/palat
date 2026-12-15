@@ -91,3 +91,11 @@ test("live game: runtime throw rolls the tick back and restores last good rules"
   assert.equal(ok?.tick, 10);
   g.stop();
 });
+
+test("rules that push entities into the floor are corrected by the engine", () => {
+  const w = createWorld();
+  const h = compileHooks(withHook("entityUpdate", "function (w, e, dt) { if (e.kind === 'coin') { e.vy = 400; } }"));
+  for (let i = 0; i < 240; i++) step(w, h, { left: false, right: false, jumpPressed: false, jumpHeld: false }, GAME.tickSeconds);
+  for (const c of w.entities.filter((e) => e.kind === "coin"))
+    for (const p of w.platforms) assert.ok(!(c.x < p.x + p.w && c.x + c.w > p.x && c.y < p.y + p.h && c.y + c.h > p.y), `coin ${c.id} inside platform`);
+});

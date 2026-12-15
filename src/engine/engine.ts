@@ -53,6 +53,20 @@ export function snapshot(w: World): Snapshot {
 }
 export function restore(s: Snapshot): World { return attach(structuredClone(s)); }
 
+/** Rules can push entities anywhere; the engine keeps them in the world and out of the floor and platforms. */
+function keepOutOfSolids(w: World, e: Entity): void {
+  e.x = Math.max(0, Math.min(w.cfg.worldW - e.w, e.x));
+  for (const s of w.platforms) {
+    if (!overlap(e, s)) continue;
+    const left = e.x + e.w - s.x, right = s.x + s.w - e.x, up = e.y + e.h - s.y, down = s.y + s.h - e.y;
+    const m = Math.min(left, right, up, down);
+    if (m === up) { e.y = s.y - e.h; if (e.vy > 0) e.vy = 0; }
+    else if (m === down) { e.y = s.y + s.h; if (e.vy < 0) e.vy = 0; }
+    else if (m === left) { e.x = s.x - e.w; if (e.vx > 0) e.vx = 0; }
+    else { e.x = s.x + s.w; if (e.vx < 0) e.vx = 0; }
+  }
+}
+
 export function step(w: World, hooks: Hooks, input: Input, dt: number): void {
   if (w.status !== "playing") return;
   const p = w.player;
@@ -80,6 +94,7 @@ export function step(w: World, hooks: Hooks, input: Input, dt: number): void {
   for (const e of w.entities.slice()) {
     hooks.entityUpdate(w, e, dt);
     e.x += e.vx * dt; e.y += e.vy * dt;
+    if (e.kind !== "flag") keepOutOfSolids(w, e);
   }
   for (const e of w.entities.slice()) {
     if (!e.dead && overlap(p, e)) hooks.onTouch(w, e);
