@@ -25,6 +25,12 @@
   --shadow-card: 0 1px 10px rgba(26,22,48,.06);
   --shadow-hero: 0 30px 80px -30px rgba(26,22,48,.28);
   --ease: cubic-bezier(.2,.8,.2,1);
+
+  /* One width for the nav inner, the stage container and the measured band. */
+  --page-w: min(1280px, calc(100% - 2 * var(--s5)));
+  --nav-h: var(--s9); /* replaced with the nav's measured height at runtime */
+  --hud: 22px;        /* canvas HUD type size, logical px */
+  --art-h: clamp(100px, 11vw, 160px); /* coin-flip art height; shrinks on short screens */
 }
 
 /* Base */
@@ -51,8 +57,8 @@ code { font-family: var(--mono); }
 :focus-visible { outline: 1px solid var(--ink); outline-offset: calc(var(--s1) / 2); }
 .measured :focus-visible { outline-color: var(--panel); }
 
-.container { width: min(1120px, calc(100% - 2 * var(--s5))); margin-inline: auto; }
-section[id] { scroll-margin-top: var(--s9); }
+.container { width: var(--page-w); margin-inline: auto; }
+section[id] { scroll-margin-top: calc(var(--nav-h) + var(--s4)); }
 .mono { font-family: var(--mono); }
 .label {
   font-family: var(--mono);
@@ -72,13 +78,13 @@ section[id] { scroll-margin-top: var(--s9); }
   position: sticky;
   top: 0;
   z-index: 50;
-  padding: var(--s4) var(--s5) 0;
+  padding: var(--s4) 0 0;
 }
 .nav {
   display: flex;
   align-items: center;
   gap: var(--s5);
-  width: min(1120px, 100%);
+  width: var(--page-w);
   margin-inline: auto;
   padding: var(--s2) var(--s2) var(--s2) var(--s4);
   background: var(--panel);
@@ -135,7 +141,6 @@ section[id] { scroll-margin-top: var(--s9); }
 .pill:disabled { opacity: .5; cursor: default; transform: none; }
 
 /* Stage: the hero copy, prompt and game in one screen */
-.stage-section .container { width: min(1360px, calc(100% - 2 * var(--s5))); }
 .stage-section { padding-top: clamp(var(--s4), 6vh, var(--s7)); padding-bottom: var(--s7); }
 .stage {
   display: grid;
@@ -163,6 +168,36 @@ section[id] { scroll-margin-top: var(--s9); }
   line-height: 1.5;
   color: var(--muted);
 }
+/* Rules in effect: every applied request, in order, with the reset pill */
+.rules {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.rules-list {
+  list-style: none;
+  counter-reset: rule;
+  margin-top: var(--s2);
+  display: grid;
+  gap: var(--s1);
+}
+.rules-list li {
+  counter-increment: rule;
+  display: flex;
+  gap: var(--s2);
+  font-size: var(--ui);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.rules-list li::before {
+  content: counter(rule) ".";
+  flex: none;
+  font-family: var(--mono);
+  font-size: var(--label);
+  line-height: 1.7;
+  color: var(--faint);
+}
+.rules-reset { margin-top: var(--s3); }
 .facts-line {
   margin-top: var(--s3);
   font-family: var(--mono);
@@ -173,12 +208,15 @@ section[id] { scroll-margin-top: var(--s9); }
   color: var(--muted);
 }
 
-/* Game window and the coin art behind it */
-.window-wrap { position: relative; padding: 18% 22% 0 0; }
+/* Game window, with the three-coin strip above its right part */
+.window-wrap { position: relative; }
+.art-row { display: flex; justify-content: flex-end; margin-bottom: var(--s2); }
 .art {
-  position: absolute;
-  inset: 0;
-  background: url("/hero-coins.png") 30% center / cover no-repeat;
+  display: block;
+  height: var(--art-h);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
   pointer-events: none;
 }
 .window {
@@ -290,6 +328,29 @@ section[id] { scroll-margin-top: var(--s9); }
   letter-spacing: .04em;
   overflow-wrap: anywhere;
 }
+.card-warn {
+  margin-top: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r-inner);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  color: var(--warn);
+  font-size: var(--label);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.card-probe-line { margin-top: var(--s3); }
+.card-probe { margin-top: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); }
+.card-probe summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: var(--label);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card-probe summary:hover { color: var(--ink); }
+.probe-notes { list-style: none; margin-top: var(--s2); display: grid; gap: var(--s1); font-size: var(--label); line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 .card-diff { margin-top: var(--s3); border-top: 1px solid var(--line); padding-top: var(--s2); }
 .card-diff summary {
   cursor: pointer;
@@ -552,6 +613,7 @@ section[id] { scroll-margin-top: var(--s9); }
   }
 }
 @media (max-height: 880px) and (min-width: 1100px) {
+  :root { --art-h: clamp(90px, 8vw, 120px); }
   .stage-section { padding-top: var(--s4); }
   .stage-copy .lead { font-size: var(--body); }
   .stage-h1 { margin-block: var(--s2) var(--s3); }
@@ -565,7 +627,6 @@ section[id] { scroll-margin-top: var(--s9); }
   .measured { padding-block: var(--s8); }
 }
 @media (max-width: 720px) {
-  .nav-shell { padding-inline: var(--s4); }
   .nav-links, .nav-verify { display: none; }
   .nav-play { display: inline-flex; margin-left: auto; }
   .nav { gap: var(--s3); padding-left: var(--s3); }
@@ -578,10 +639,9 @@ section[id] { scroll-margin-top: var(--s9); }
   .footer-inner { flex-direction: column; align-items: flex-start; gap: var(--s3); }
 }
 @media (max-width: 480px) {
-  .container { width: calc(100% - 2 * var(--s4)); }
+  :root { --page-w: calc(100% - 2 * var(--s4)); }
   .nav-shell { padding-top: var(--s3); }
   .lead { font-size: var(--body); }
-  .window-wrap { padding: 12% 14% 0 0; }
   .titlebar { padding-inline: var(--s3); gap: var(--s2); }
   .patch-card { padding: var(--s3); }
   .stat-v { font-size: var(--s5); }

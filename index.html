@@ -45,7 +45,9 @@
 
         <div class="stage-game">
           <div class="window-wrap">
-            <div class="art" aria-hidden="true"></div>
+            <div class="art-row" aria-hidden="true">
+              <img class="art" src="/hero-coin-flip.png" alt="" />
+            </div>
             <div class="window">
               <div class="titlebar">
                 <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -73,6 +75,11 @@
           <aside id="card" class="patch-card" aria-live="polite">
             <p class="card-empty">No patches yet. Pick a chip or type your own.</p>
           </aside>
+          <div id="rules-in-effect" class="rules" hidden>
+            <p class="label mono">Rules in effect</p>
+            <ol class="rules-list" data-rules-list></ol>
+            <button type="button" id="reset-rules" class="pill ghost rules-reset">Reset rules</button>
+          </div>
           <p class="facts-line mono">Tested in a sandbox first · Bad patches roll back · The game keeps running while it patches</p>
         </div>
       </div>

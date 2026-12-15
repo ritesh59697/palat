@@ -1,6 +1,7 @@
-import { SANDBOX } from "../engine/config.ts";
+import { PROBE, SANDBOX } from "../engine/config.ts";
 import type { HookSources, Input, Snapshot } from "../engine/types.ts";
 import type { FromWorker, ToWorker } from "./core.ts";
+import type { ProbeResult } from "./probe.ts";
 import type { SimReport } from "./sim-test.ts";
 
 export interface WorkerLike {
@@ -11,7 +12,9 @@ export interface WorkerLike {
 export type Spawn = () => WorkerLike;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
-const known = ["loaded", "swapped", "loadError", "frame", "fault", "report"];
+const known = ["loaded", "swapped", "loadError", "frame", "fault", "report", "probeResult"];
+
+const emptyProbe = (): ProbeResult => ({ kinds: [], player: false, notes: [] });
 
 /** One-shot request/response with a hard kill. Anything not answered in `ms` is terminated. */
 function ask(w: WorkerLike, msg: ToWorker, want: string[], ms: number): Promise<FromWorker> {
@@ -41,6 +44,28 @@ export async function runTestInSandbox(spawn: Spawn, hooks: HookSources, timeout
   } catch (err) {
     return { ok: false, error: (err as Error).message, timedOut: err instanceof TimeoutError };
   } finally { w.terminate(); }
+}
+
+/**
+ * Runs both rule sets in a throwaway worker and reports what measurably differs.
+ * Never throws: a hook set that does not compile, or one that never answers, yields an empty result.
+ */
+export async function probeChange(
+  spawn: Spawn,
+  oldHooks: HookSources,
+  newHooks: HookSources,
+  timeoutMs: number = PROBE.timeoutMs,
+): Promise<ProbeResult> {
+  let w: WorkerLike | null = null;
+  try {
+    w = spawn();
+    const m = await ask(w, { type: "probe", oldHooks, newHooks }, ["probeResult"], timeoutMs);
+    return m.type === "probeResult" ? m.result : emptyProbe();
+  } catch {
+    return emptyProbe();
+  } finally {
+    w?.terminate();
+  }
 }
 
 /** Live game worker. If a step hangs it is killed and rebuilt from the last good world and rules. */

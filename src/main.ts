@@ -5,8 +5,8 @@ import "@fontsource-variable/geist-mono";
 import { GAME } from "./engine/config.ts";
 import { DEFAULT_HOOKS } from "./engine/defaults.ts";
 import type { HookSources } from "./engine/types.ts";
-import { browserSpawn, LiveGame } from "./sandbox/host.ts";
-import { applyRequest } from "./patch/loop.ts";
+import { browserSpawn, LiveGame, probeChange } from "./sandbox/host.ts";
+import { applyRequest, type PatchResult } from "./patch/loop.ts";
 import { draw, type Halo } from "./render.ts";
 import {
   AUTO_DEMO,
@@ -16,7 +16,15 @@ import {
   SpeedTracker,
   type PreSwap,
 } from "./ui/autodemo.ts";
-import { showAutoDemoNote, showEmptyCard, showError, showPatching, showResult } from "./ui/card.ts";
+import {
+  showAutoDemoNote,
+  showEmptyCard,
+  showError,
+  showPatching,
+  showProbe,
+  showReset,
+  showResult,
+} from "./ui/card.ts";
 import { mountHow } from "./ui/how.ts";
 import { createInput, type InputFlags } from "./ui/input.ts";
 import { addSessionRow, mountMeasured } from "./ui/measured.ts";
@@ -30,6 +38,10 @@ const patchBtn = document.querySelector<HTMLButtonElement>("#patch-btn")!;
 const card = document.querySelector<HTMLElement>("#card")!;
 const rulesChip = document.querySelector<HTMLElement>("#rules-chip")!;
 const startersEl = document.querySelector<HTMLElement>("#starters")!;
+const rulesEl = document.querySelector<HTMLElement>("#rules-in-effect")!;
+const rulesList = document.querySelector<HTMLElement>("[data-rules-list]")!;
+const resetBtn = document.querySelector<HTMLButtonElement>("#reset-rules")!;
+const navShell = document.querySelector<HTMLElement>(".nav-shell");
 
 const LOGICAL_W = canvas.width;
 const LOGICAL_H = canvas.height;
@@ -59,7 +71,15 @@ let appliedAt = 0;
 let idleSince = 0;
 let demoArmed = false;
 let haloPending = false;
-let halo: Halo | null = null;
+let halos: Halo[] = [];
+
+// The newest swap, so the probe can compare the rules before and after it.
+let lastSwap: { old: HookSources; next: HookSources } | null = null;
+// Every submit bumps this; late probe answers from an older patch are dropped.
+let patchSeq = 0;
+// Request text of every applied patch this session, in order, and the hooks earlier rules rewrote.
+const appliedRules: string[] = [];
+const rewrittenByEarlier = new Set<string>();
 
 input.onRealInput(() => {
   idleSince = performance.now();
@@ -77,7 +97,33 @@ function updateRulesChip(): void {
 
 function setBusy(value: boolean): void {
   patchBtn.disabled = value;
+  resetBtn.disabled = value;
   for (const button of startersEl.querySelectorAll<HTMLButtonElement>("button")) button.disabled = value;
+}
+
+/** Hooks a patch actually rewrote (diff lines beyond context). */
+function rewrittenHooks(diff: PatchResult["diff"]): string[] {
+  return Object.entries(diff)
+    .filter(([, lines]) => lines.some((line) => line.op !== " "))
+    .map(([hook]) => hook);
+}
+
+function overlapWarning(hooks: string[]): string {
+  if (hooks.length === 1) {
+    return `this patch rewrote ${hooks[0]}, which an earlier rule also changed; check that earlier rule still works`;
+  }
+  const list = hooks.join(", ");
+  return `this patch rewrote ${list}, which earlier rules also changed; check that those earlier rules still work`;
+}
+
+function renderRules(): void {
+  rulesEl.hidden = appliedRules.length === 0;
+  rulesList.replaceChildren();
+  for (const text of appliedRules) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    rulesList.append(item);
+  }
 }
 
 function renderStarters(onPick: (text: string) => void): void {
@@ -102,8 +148,19 @@ function renderStarters(onPick: (text: string) => void): void {
   }
 }
 
+/** Anchors land below the sticky nav: its real height is the scroll margin, not a guess. */
+function syncNavHeight(): void {
+  const height = navShell?.getBoundingClientRect().height ?? 0;
+  document.documentElement.style.setProperty("--nav-h", `${Math.round(height)}px`);
+}
+
 async function boot(): Promise<void> {
   updateRulesChip();
+  renderRules();
+  syncNavHeight();
+  addEventListener("resize", syncNavHeight);
+  if (navShell && "ResizeObserver" in window) new ResizeObserver(syncNavHeight).observe(navShell);
+  void document.fonts?.ready.then(syncNavHeight).catch(() => {});
   showEmptyCard(card);
   try { mountHow(); } catch (err) { console.error("how-it-works fragment", err); }
   mountMeasured();
@@ -122,17 +179,46 @@ async function boot(): Promise<void> {
     return;
   }
 
-  // The patch loop swaps through this method; wrap it to photograph the world just before.
+  // The patch loop swaps through this method; wrap it to photograph the world and the old rules.
   const swapNow = game.swap.bind(game);
   game.swap = (hooks: HookSources): Promise<boolean> => {
+    lastSwap = { old: game.lastGood, next: hooks };
     preSwap = capturePreSwap(game.world, preTracker.snapshot());
     preCaptureActive = false;
     return swapNow(hooks);
   };
 
+  /** Swap the defaults back in through the same path, then clear every trace of the session's rules. */
+  async function resetRules(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    patchSeq += 1; // any probe answer still in flight belongs to rules we just removed
+    setBusy(true);
+    const ok = await game.swap(DEFAULT_HOOKS);
+    busy = false;
+    setBusy(false);
+    if (!ok) {
+      showError(card, "reset failed");
+      return;
+    }
+    applied = 0;
+    appliedRules.length = 0;
+    rewrittenByEarlier.clear();
+    halos = [];
+    preSwap = null;
+    haloPending = false;
+    demoArmed = false;
+    demo.cancel();
+    updateRulesChip();
+    renderRules();
+    showReset(card);
+  }
+  resetBtn.addEventListener("click", () => void resetRules());
+
   async function submit(text: string): Promise<void> {
     if (busy || !text) return;
     busy = true;
+    const seq = ++patchSeq;
     setBusy(true);
     demoArmed = false;
     demo.cancel();
@@ -144,7 +230,10 @@ async function boot(): Promise<void> {
       if (!modelLabel) throw new Error("service_unreachable");
       const result = await applyRequest(game, browserSpawn, text, modelLabel);
       stopTicker();
-      showResult(card, result);
+      const swap = lastSwap;
+      const rewritten = result.result === "applied" ? rewrittenHooks(result.diff) : [];
+      const overlap = rewritten.filter((hook) => rewrittenByEarlier.has(hook));
+      showResult(card, result, overlap.length ? overlapWarning(overlap) : undefined);
       if (result.result === "applied") {
         applied += 1;
         updateRulesChip();
@@ -152,8 +241,28 @@ async function boot(): Promise<void> {
         idleSince = appliedAt;
         demoArmed = true;
         haloPending = true;
-        halo = null;
         postTracker.reset();
+        appliedRules.push(text);
+        for (const hook of rewritten) rewrittenByEarlier.add(hook);
+        renderRules();
+        // Measured "what changed": run both rule sets in a throwaway worker, then ring what differs.
+        if (swap && swap.next === game.lastGood) {
+          const { old: before, next: after } = swap;
+          void probeChange(browserSpawn, before, after).then((probe) => {
+            if (seq !== patchSeq) return;
+            const world = game.world;
+            if (world) {
+              halos.push({
+                ids: new Set<number>(),
+                player: probe.player,
+                kinds: new Set<string>(probe.kinds),
+                start: world.time,
+                seconds: AUTO_DEMO.haloSeconds,
+              });
+            }
+            showProbe(card, probe);
+          });
+        }
       }
       addSessionRow({ at: new Date(), request: text, modelId: result.model.id, ms: result.totalMs, result: result.result });
     } catch (err) {
@@ -193,20 +302,22 @@ async function boot(): Promise<void> {
     const ticks = Math.floor(acc / GAME.tickSeconds);
     acc -= ticks * GAME.tickSeconds;
     if (ticks > 0) await game.step(input.read(ticks), ticks, GAME.tickSeconds);
-    if (game.world) {
-      if (preCaptureActive) preTracker.observe(game.world);
+    const world = game.world;
+    if (world) {
+      if (preCaptureActive) preTracker.observe(world);
       if (haloPending) {
-        postTracker.observe(game.world);
+        postTracker.observe(world);
         if (preSwap && now - appliedAt >= AUTO_DEMO.haloDelayMs) {
-          const diff = compareHalos(preSwap, postTracker.snapshot(), game.world);
-          halo = diff.ids.size > 0 || diff.player
-            ? { ids: diff.ids, player: diff.player, start: game.world.time, seconds: AUTO_DEMO.haloSeconds }
-            : null;
+          const diff = compareHalos(preSwap, postTracker.snapshot(), world);
+          if (diff.ids.size > 0 || diff.player) {
+            halos.push({ ids: diff.ids, player: diff.player, start: world.time, seconds: AUTO_DEMO.haloSeconds });
+          }
           haloPending = false;
         }
       }
+      halos = halos.filter((item) => item.start + item.seconds > world.time);
       fitCanvas();
-      draw(ctx, game.world, LOGICAL_W, LOGICAL_H, halo ?? undefined);
+      draw(ctx, world, LOGICAL_W, LOGICAL_H, halos);
     }
     requestAnimationFrame(frame);
   };

@@ -17,6 +17,17 @@ export const GAME = {
   maxTicksPerFrame: 4,
 } as const;
 
+// The measured before/after probe: how far apart two rule sets must be to count as a change.
+export const PROBE = {
+  epsilon: 0.5,
+  touchTicks: 10,
+  motionTicks: 60,
+  motionOffsetPx: 40,
+  playerTicks: 90,
+  jumpTicks: [10, 25],
+  timeoutMs: 3000,
+} as const;
+
 export const SANDBOX = {
   simTicks: 600,
   simSeed: 20261215,

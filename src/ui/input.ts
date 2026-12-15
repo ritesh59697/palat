@@ -47,27 +47,45 @@ export function createInput(scripted: InputFlags) {
 
   for (const button of document.querySelectorAll<HTMLElement>("[data-touch]")) {
     const kind = button.dataset.touch;
-    const set = (held: boolean) => {
-      if (kind === "left") manual.left = held;
-      else if (kind === "right") manual.right = held;
+    // One entry per finger currently pressing this button, so two fingers never release each other.
+    const held = new Set<number>();
+    const apply = () => {
+      const down = held.size > 0;
+      if (kind === "left") manual.left = down;
+      else if (kind === "right") manual.right = down;
       else if (kind === "jump") {
-        if (held && !manual.jumpHeld) manual.jumpQueued = true;
-        manual.jumpHeld = held;
+        if (down && !manual.jumpHeld) manual.jumpQueued = true;
+        manual.jumpHeld = down;
       }
     };
-    button.addEventListener("pointerdown", (e) => {
+    const press = (e: PointerEvent) => {
       e.preventDefault();
-      button.setPointerCapture(e.pointerId);
-      set(true);
+      try { button.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+      held.add(e.pointerId);
+      apply();
       realInput();
-    });
-    const release = (e: Event) => {
-      e.preventDefault();
-      set(false);
     };
-    button.addEventListener("pointerup", release);
-    button.addEventListener("pointercancel", release);
-    button.addEventListener("lostpointercapture", () => set(false));
+    // Any lift — release, cancel, capture loss, or drifting off the button — drops that finger.
+    const lift = (e: Event) => {
+      const id = (e as PointerEvent).pointerId;
+      if (!held.delete(id)) return;
+      apply();
+    };
+    const drift = (e: PointerEvent) => {
+      if (!held.has(e.pointerId)) return;
+      const b = button.getBoundingClientRect();
+      const inside = e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+      if (!inside) {
+        held.delete(e.pointerId);
+        apply();
+      }
+    };
+    button.addEventListener("pointerdown", press);
+    button.addEventListener("pointermove", drift);
+    button.addEventListener("pointerup", lift);
+    button.addEventListener("pointercancel", lift);
+    button.addEventListener("pointerleave", lift);
+    button.addEventListener("lostpointercapture", lift);
     button.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 

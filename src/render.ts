@@ -4,8 +4,8 @@ interface Palette {
   sunken: string; panel: string; ink: string; accent: string;
   line: string;
   mono: string;
-  pad: number; s1: number; s2: number; s6: number;
-  label: number; ui: number;
+  pad: number; s1: number; s2: number; s3: number; s6: number;
+  label: number; ui: number; hud: number; rInner: number;
 }
 
 let cached: Palette | null = null;
@@ -20,8 +20,8 @@ function palette(): Palette {
     sunken: v("--sunken"), panel: v("--panel"), ink: v("--ink"), accent: v("--accent"),
     line: v("--line"),
     mono: v("--mono"),
-    pad: px("--s4"), s1: px("--s1"), s2: px("--s2"), s6: px("--s6"),
-    label: px("--label"), ui: px("--ui"),
+    pad: px("--s4"), s1: px("--s1"), s2: px("--s2"), s3: px("--s3"), s6: px("--s6"),
+    label: px("--label"), ui: px("--ui"), hud: px("--hud"), rInner: px("--r-inner"),
   };
   return cached;
 }
@@ -181,26 +181,49 @@ function drawPlayer(ctx: CanvasRenderingContext2D, p: Player, time: number, move
   ctx.restore();
 }
 
+/** A cream chip with a hairline border, the HUD's backing plate. */
+function chip(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: Palette): void {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, Math.min(c.rInner, h / 2));
+  ctx.fillStyle = c.panel;
+  ctx.fill();
+  ctx.strokeStyle = c.line;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
 function drawHud(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, viewH: number, c: Palette): void {
   ctx.save();
-  ctx.font = `${c.label}px ${c.mono}`;
   ctx.textBaseline = "middle";
+  const chipH = Math.round(c.hud * 1.7);
+  const inset = c.s3;
+  const y = c.pad;
+
+  // Score, top-left, on a cream chip.
+  ctx.font = `${c.hud}px ${c.mono}`;
+  const scoreText = `SCORE ${w.player.score}`;
+  const scoreW = ctx.measureText(scoreText).width + inset * 2;
+  chip(ctx, c.pad, y, scoreW, chipH, c);
   ctx.fillStyle = c.ink;
   ctx.textAlign = "left";
-  ctx.fillText(`SCORE ${w.player.score}`, c.pad, c.pad + c.label / 2);
+  ctx.fillText(scoreText, c.pad + inset, y + chipH / 2);
 
-  const r = Math.max(3, c.label * 0.42);
-  const step = r * 2 + c.s1;
-  const right = viewW - c.pad - r;
-  const y = c.pad + c.label / 2;
+  // Lives, top-right, as coin icons on their own chip.
+  const coinR = c.hud * 0.32;
+  const gap = c.s2;
+  const slots = Math.max(1, w.player.lives);
+  const livesW = slots * (coinR * 2) + (slots - 1) * gap + inset * 2;
+  const livesX = viewW - c.pad - livesW;
+  chip(ctx, livesX, y, livesW, chipH, c);
   for (let i = 0; i < w.player.lives; i++) {
-    const x = right - i * step;
+    const cx = livesX + inset + coinR + i * (coinR * 2 + gap);
+    const cy = y + chipH / 2;
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.arc(cx, cy, coinR, 0, Math.PI * 2);
     ctx.fillStyle = c.accent;
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
+    ctx.arc(cx, cy, coinR * 0.55, 0, Math.PI * 2);
     ctx.strokeStyle = c.ink;
     ctx.lineWidth = 1;
     ctx.stroke();
@@ -208,7 +231,7 @@ function drawHud(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, view
 
   if (w.status !== "playing") {
     ctx.textAlign = "center";
-    ctx.font = `${c.ui}px ${c.mono}`;
+    ctx.font = `${c.hud}px ${c.mono}`;
     ctx.fillStyle = c.ink;
     ctx.fillText(w.status.toUpperCase(), viewW / 2, viewH / 2);
   }
@@ -219,13 +242,16 @@ function drawHud(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, view
 export interface Halo {
   ids: ReadonlySet<number>;
   player: boolean;
+  /** Entity kinds the measured probe found changed; every live entity of the kind is ringed. */
+  kinds?: ReadonlySet<string>;
   start: number;
   seconds: number;
 }
 
 function drawHalos(ctx: CanvasRenderingContext2D, w: Snapshot, halo: Halo, c: Palette): void {
   const left = halo.start + halo.seconds - w.time;
-  if (left <= 0 || (halo.ids.size === 0 && !halo.player)) return;
+  const empty = halo.ids.size === 0 && !halo.player && !halo.kinds?.size;
+  if (left <= 0 || empty) return;
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / (halo.seconds / 4));
   ctx.strokeStyle = c.accent;
@@ -237,12 +263,20 @@ function drawHalos(ctx: CanvasRenderingContext2D, w: Snapshot, halo: Halo, c: Pa
     ctx.roundRect(x - pad, y - pad, width + 2 * pad, height + 2 * pad, radius);
     ctx.stroke();
   };
-  for (const e of w.entities) if (!e.dead && halo.ids.has(e.id)) ring(e.x, e.y, e.w, e.h);
+  for (const e of w.entities) {
+    if (!e.dead && (halo.ids.has(e.id) || halo.kinds?.has(e.kind))) ring(e.x, e.y, e.w, e.h);
+  }
   if (halo.player) ring(w.player.x, w.player.y, w.player.w, w.player.h);
   ctx.restore();
 }
 
-export function draw(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, viewH: number, halo?: Halo): void {
+export function draw(
+  ctx: CanvasRenderingContext2D,
+  w: Snapshot,
+  viewW: number,
+  viewH: number,
+  halo?: Halo | readonly Halo[],
+): void {
   const c = palette();
   const cam = Math.max(0, Math.min(w.cfg.worldW - viewW, w.player.x - viewW / 2));
 
@@ -262,7 +296,10 @@ export function draw(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, 
   }
   for (const e of w.entities) drawEntity(ctx, e, c);
   drawPlayer(ctx, w.player, w.time, w.cfg.moveSpeed, c);
-  if (halo) drawHalos(ctx, w, halo, c);
+  if (halo != null) {
+    const list: readonly Halo[] = Array.isArray(halo) ? halo : [halo as Halo];
+    for (const h of list) drawHalos(ctx, w, h, c);
+  }
 
   ctx.restore();
   drawHud(ctx, w, viewW, viewH, c);

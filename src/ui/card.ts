@@ -1,4 +1,5 @@
 import type { PatchResult } from "../patch/loop.ts";
+import type { ProbeResult } from "../sandbox/probe.ts";
 import { esc, fmtInt } from "./dom.ts";
 
 function pulse(card: HTMLElement): void {
@@ -57,12 +58,13 @@ function diffHtml(diff: PatchResult["diff"]): string {
   return blocks.join("");
 }
 
-export function showResult(card: HTMLElement, r: PatchResult): void {
+export function showResult(card: HTMLElement, r: PatchResult, warning?: string): void {
   card.hidden = false;
   const applied = r.result === "applied";
   const chip = applied ? `<span class="chip chip-ok mono">Applied</span>` : `<span class="chip chip-bad mono">Rolled back</span>`;
   const summary = r.summary ? esc(r.summary) : "No summary returned.";
   const reason = r.reason ? `<p class="card-reason">${esc(r.reason)}</p>` : "";
+  const warn = warning ? `<p class="card-warn">${esc(warning)}</p>` : "";
   const flag = r.fallback
     ? `<p class="card-flag mono">FALLBACK: canned reply, model unavailable</p>`
     : r.stub
@@ -80,9 +82,42 @@ export function showResult(card: HTMLElement, r: PatchResult): void {
     </div>
     <p class="card-summary">${summary}</p>
     ${reason}
+    ${warn}
     <p class="card-note mono">model ${esc(r.model.id)} · model ${fmtInt(r.upstreamMs)} ms · end to end ${fmtInt(r.totalMs)} ms · sim ${r.passed}/${r.total} · attempt ${r.attempts}</p>
     ${flag}
     ${details}`;
+  pulse(card);
+}
+
+/** Appends the measured probe result: which kinds and the player changed, with the notes on demand. */
+export function showProbe(card: HTMLElement, probe: ProbeResult): void {
+  const line = document.createElement("p");
+  line.className = "card-note mono card-probe-line";
+  line.dataset.probe = "";
+  if (probe.kinds.length === 0 && !probe.player) {
+    line.textContent = "No visible change measured";
+  } else {
+    const parts: string[] = [...probe.kinds];
+    if (probe.player) parts.push("player");
+    line.textContent = `CHANGED (measured): ${parts.join(", ")}`;
+  }
+  card.append(line);
+  if (probe.notes.length > 0) {
+    const details = document.createElement("details");
+    details.className = "card-probe";
+    details.innerHTML = `<summary>What changed</summary><ul class="probe-notes mono">${probe.notes
+      .map((note) => `<li>${esc(note)}</li>`)
+      .join("")}</ul>`;
+    card.append(details);
+  }
+}
+
+/** Shown after the rules are swapped back to the defaults. */
+export function showReset(card: HTMLElement): void {
+  card.hidden = false;
+  card.innerHTML = `
+    <div class="card-head"><span class="chip chip-ok mono">Reset</span></div>
+    <p class="card-summary">The default rules are live again. Rules in effect is empty.</p>`;
   pulse(card);
 }
 
