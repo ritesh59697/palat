@@ -5,3 +5,6 @@ dist/
 !.env.example
 .claude/settings.local.json
 PLAN.md
+video/raw/
+video/work/
+video/*.mp4

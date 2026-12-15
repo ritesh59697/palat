@@ -1,0 +1,117 @@
+{
+ "voice": {
+  "lang": "a",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "repo": "hexgrad/Kokoro-82M"
+ },
+ "timing": {
+  "phraseGap": 0.22,
+  "sceneLead": 0.35,
+  "sceneTail": 0.5
+ },
+ "scenes": [
+  {
+   "id": "open",
+   "visual": {
+    "clip": "open-1",
+    "start": 5.0
+   },
+   "narration": "Meet [Palat](/pəlˈʌt/). | A game you rewrite while you play."
+  },
+  {
+   "id": "problem",
+   "visual": {
+    "card": "problem"
+   },
+   "narration": "Picture Meera, twelve, at a coding club. | She can say a rule, but she can't code it. | Waiting a minute for an agent kills the fun."
+  },
+  {
+   "id": "coins",
+   "visual": {
+    "clip": "coins-8",
+    "start": 2.8,
+    "zoom": {
+     "in_phrase": 4,
+     "out_phrase": 6,
+     "ready": "done",
+     "center": [
+      528,
+      700
+     ],
+     "z": 2.4
+    }
+   },
+   "narration": "This is [Palat](/pəlˈʌt/), live. | She types: coins run away from me. | A model patches one rule. | A sandbox runs thirteen checks. | [1.4 seconds](one point four seconds) end to end. | Served by Ultra-fast DeepSeek, picked by Nexus Auto. | Watch the coins drift away.",
+   "hold": 1.8
+  },
+  {
+   "id": "spikes",
+   "visual": {
+    "clip": "spikes-2",
+    "start": 3.2,
+    "zoom": {
+     "in_phrase": 1,
+     "out_phrase": 2,
+     "ready": "done",
+     "center": [
+      528,
+      700
+     ],
+     "z": 2.4
+    }
+   },
+   "narration": "Next: spikes turn into springs. | [1.3 seconds](one point three seconds), and the page measured the change. | Spikes are now springs.",
+   "hold": 3.0
+  },
+  {
+   "id": "safety",
+   "visual": {
+    "clip": "safety-4",
+    "start": 4.0,
+    "zoom": {
+     "in_phrase": 2,
+     "out_phrase": 4,
+     "ready": "submitted",
+     "center": [
+      528,
+      730
+     ],
+     "z": 2.4
+    }
+   },
+   "narration": "Now a bad rule. | This fixed test patch is an infinite loop. | The sandbox kills it after three seconds. | Rolled back. | The game never stopped.",
+   "hold": 3.0
+  },
+  {
+   "id": "measured",
+   "visual": {
+    "clip": "measured-1",
+    "start": 5.3
+   },
+   "narration": "Measured, not claimed. | Twenty direct calls, [median 1.6 seconds](median one point six seconds). | All served by Ultra-fast DeepSeek. | Auto picks the model each time. | Some of my takes landed on another model, in three to four seconds."
+  },
+  {
+   "id": "nexus",
+   "visual": {
+    "card": "nexus"
+   },
+   "narration": "How I built it. | Claude Code, routed through Fireworks Nexus, with the auto model. | The engine, sandbox and proxy came first, before routing. | Then Nexus wrote the interface, the change probe and tests. | The log lists every task and the model that served it."
+  },
+  {
+   "id": "favorite",
+   "visual": {
+    "card": "favorite"
+   },
+   "slot": 12.0,
+   "narration": "My favorite feature about Fireworks Nexus is…"
+  },
+  {
+   "id": "end",
+   "visual": {
+    "card": "end"
+   },
+   "narration": "[Palat](/pəlˈʌt/). | Play it at [palat.onrender.com](palat dot onrender dot com). | Verify it in two minutes, from the readme."
+  }
+ ]
+}
