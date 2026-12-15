@@ -62,7 +62,12 @@
     }
    },
    "narration": "Next: spikes turn into springs. | [1.3 seconds](one point three seconds), and the page measured the change. | Spikes are now springs.",
-   "hold": 3.0
+   "hold": 1.0,
+   "phrase_after": {
+    "phrase": 1,
+    "event": "done",
+    "pad": 0.2
+   }
   },
   {
    "id": "safety",
@@ -103,8 +108,8 @@
    "visual": {
     "card": "favorite"
    },
-   "slot": 12.0,
-   "narration": "My favorite feature about Fireworks Nexus is…"
+   "narration": "My favorite feature about Fireworks Nexus is Auto. | I didn't have to choose a model, | and my fastest rule changes took under two seconds.",
+   "hold": 2.5
   },
   {
    "id": "end",

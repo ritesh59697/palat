@@ -15,3 +15,5 @@ Re-cut when numbers change: edit `script.json` (narration numbers must match the
 v2 additions: smooth zoom to the result card (per-scene `zoom` in script.json: phrase range, centre, factor), then back to the game for a `hold`; narration loudness-normalised (loudnorm two-pass, -16 LUFS, true peak under -1 dB); bigger Nexus table.
 
 Before running `assemble.py`, set `CAPTION_FONT` to the path of a bold .ttf (the published cut uses Poppins Bold).
+
+Final: `video/palat-demo-final.mp4` (v1 and v2 kept). Favourite-feature scene uses Ritesh's line (via hub) in Kokoro voice with captions; spikes phrase `1.3 seconds` waits for APPLIED (`phrase_after` in script.json). Run assemble.py with CAPTION_FONT set.

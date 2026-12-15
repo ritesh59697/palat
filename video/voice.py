@@ -56,6 +56,11 @@ def add_silence(sec):
 for sc in S["scenes"]:
     start = t; add_silence(T["sceneLead"]); phrases = []
     for pi, ph in enumerate([p.strip() for p in sc["narration"].split("|")]):
+        pa = sc.get("phrase_after")
+        if pa and pa["phrase"] == pi:
+            ev = json.load(open(os.path.join(HERE, "raw", sc["visual"]["clip"] + ".json")))["events"]
+            ready = next(e["t"] for e in ev if e["name"] == pa["event"]) - sc["visual"]["start"] + pa.get("pad", 0)
+            if t - start < ready: add_silence(ready - (t - start))
         units = parse(ph); audio, m = synth(units)
         words = [{"cap": u[0], "s": t + sp[0], "e": t + sp[1]} for u, sp in zip(units, m["spans"])]
         phrases.append({"text": " ".join(u[0] for u in units), "s": t, "e": t + m["dur"], "words": words, "method": m["method"]})

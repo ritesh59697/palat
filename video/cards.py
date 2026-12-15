@@ -31,8 +31,6 @@ table{{border-collapse:collapse;width:100%;font-size:36px}}
 th{{font-family:var(--mono);font-weight:500;font-size:21px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line-strong)}}
 td{{padding:17px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}}
 td.n{{font-family:var(--mono);color:var(--muted);width:56px}} td.m{{font-family:var(--mono);font-size:28px}}
-.slot{{border:2px dashed var(--accent);border-radius:20px;padding:44px 56px;margin-top:40px;font-size:34px;line-height:1.35}}
-.slot b{{font-family:var(--mono);font-weight:500;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:14px}}
 .pill{{display:inline-block;font-family:var(--mono);font-size:22px;border:1px solid var(--line-strong);border-radius:999px;padding:10px 22px;margin-right:14px;background:var(--panel)}}
 </style></head><body>{body}</body></html>"""
 
@@ -55,8 +53,11 @@ def nexus():
 <table><tr><th>#</th><th>Task Nexus wrote</th><th>Served by</th></tr>{body}</table></div>""")
 CARDS["nexus"] = nexus
 CARDS["favorite"] = lambda: page("""<div class="wrap"><div class="eyebrow">Fireworks Nexus</div>
-<h1>My favorite feature<br><span class="dim">about Fireworks Nexus is…</span></h1>
-<div class="slot"><b>Your line goes here (replace this card with your own take)</b>Finish the sentence with one example from the build, in your own words.</div></div>""")
+<h1>My favorite feature<br>about Fireworks Nexus is<br><span style="color:var(--accent)">Auto.</span></h1>
+<p class="lead" style="font-size:32px;color:var(--ink);margin-top:44px">I didn’t have to choose a model.</p>
+<div style="margin-top:26px;border:1px solid var(--line-strong);border-radius:18px;background:var(--panel);padding:26px 34px;max-width:1240px">
+<div class="eyebrow" style="margin-bottom:12px">Example from this build · “coins run away from me”</div>
+<div style="font-family:var(--mono);font-size:28px;line-height:1.5">deepseek-v4p1-flash-1017-ultrafast<br>model 786 ms · end to end 1,429 ms · sim 13/13 · picked by Auto</div></div></div>""")
 CARDS["end"] = lambda: page(f"""<div class="wrap" style="align-items:flex-start"><div style="display:flex;align-items:center;gap:22px;margin-bottom:40px">{mark.replace('<svg','<svg class="mark"',1)}<span style="font-family:var(--display);font-size:64px;letter-spacing:-.03em">Palat</span></div>
 <h1>Say a rule.<br><span class="dim">The game rewrites itself.</span></h1>
 <p style="margin-top:50px"><span class="pill">palat.onrender.com</span><span class="pill">github.com/ritesh59697/palat</span><span class="pill">Verify in 2 minutes</span></p></div>""")
