@@ -340,6 +340,14 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + var(--s4)); }
   overflow-wrap: anywhere;
 }
 .card-probe-line { margin-top: var(--s3); }
+.card-survival { margin-top: var(--s3); border-top: 1px solid var(--line); padding-top: var(--s2); }
+.card-survival-line {
+  margin-top: var(--s1);
+  font-size: var(--label);
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 .card-probe { margin-top: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); }
 .card-probe summary {
   cursor: pointer;
@@ -592,6 +600,16 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + var(--s4)); }
 .res-applied { color: color-mix(in srgb, var(--ok) 45%, var(--panel)); }
 .res-rolled { color: color-mix(in srgb, var(--bad) 45%, var(--panel)); }
 .res-failed { color: color-mix(in srgb, var(--warn) 45%, var(--panel)); }
+.row-fixture {
+  margin-left: var(--s1);
+  padding: 0 var(--s1);
+  border-radius: var(--r-inner);
+  border: 1px solid currentColor;
+  font-size: var(--label);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .75;
+}
 .footnote { margin-top: var(--s6); font-size: var(--label); letter-spacing: .02em; color: var(--bf); }
 .footnote code { color: var(--panel); }
 

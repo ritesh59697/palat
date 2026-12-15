@@ -1,4 +1,4 @@
-# Deploy plan (prepared, NOT run; needs Ritesh's yes)
+# Deploy notes (live: https://palat.onrender.com, Render Blueprint in render.yaml)
 
 ## Host: any Node host that runs a long-lived process
 The server keeps the rate limit and spend cap in memory, so it must be one persistent process. Serverless hosts (Vercel/Netlify functions) would reset the cap on every cold start, so avoid them for the API. Candidates: Render web service (git-based, simplest), Fly.io (deploys from the laptop with `fly deploy`, no GitHub needed), Railway. Recommendation: Render, because the repo has to be public for judging anyway. Free-tier services sleep when idle, so the first visit is slow: wake it before the demo and during judging, or use the cheapest always-on plan.
@@ -20,3 +20,9 @@ Also: the plan's access ends at its end date even if cancelled on Dec 21; after 
 1. Make the GitHub repo public (check `git log` and `.gitignore` first: no .env, no PLAN.md, no .claude-nexus).
 2. Create the Render service from the repo, enter the env vars above.
 3. Open the live URL, patch once with the real model, confirm the served model on the card, then wake-check before submission.
+
+## What is live and what it taught us
+- **Host:** Render free web service from `render.yaml` (one long-running Node process, so the in-memory rate limit and spend cap hold). `FIREWORKS_API_KEY` is entered by hand in the Render dashboard; every other variable is in `render.yaml`.
+- **Content-Security-Policy:** the page is strict (`default-src 'self'`, no eval). Rules are compiled with `new Function` only inside the sandbox worker, whose own response (`/assets/worker-*.js`, see `server/csp.ts`) allows `'unsafe-eval'` but `connect-src 'none'`. The dev server sends no CSP, which once hid a blank-page bug in production: test UI changes with `npm run build && npm start`.
+- **Client address for the rate limit:** behind Render, `X-Forwarded-For` reads `<whatever the visitor sent>, <visitor>, <Cloudflare>, <Render>`, so the visitor is third from the right (`TRUST_PROXY_HOPS=3`); the two proxy entries rotate, which is why a count of 1 spread one machine over many buckets. `CLIENT_IP_HEADER=true-client-ip` is preferred: a public header probe ([johnbeynon/header-test](https://github.com/johnbeynon/header-test)) reports Render's edge overwrites it with the real client address. That is a third-party observation, so verify on the live URL: 14+ quick requests from one machine must hit 429 after exactly `RATE_LIMIT_MAX`, and a faked `X-Forwarded-For` or `True-Client-IP` must not reset the count. Logic and header cases are in `tests/client-ip.test.ts`.
+- **Free plan:** the instance sleeps when idle; wake it before judging. The in-memory spend cap resets on every restart or redeploy.

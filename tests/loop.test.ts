@@ -4,6 +4,7 @@ import { DEFAULT_HOOKS } from "../src/engine/defaults.ts";
 import { GAME } from "../src/engine/config.ts";
 import { LiveGame } from "../src/sandbox/host.ts";
 import { applyRequest } from "../src/patch/loop.ts";
+import { SAFETY_NET_FIXTURE } from "../src/patch/fixtures.ts";
 import { nodeSpawn } from "./helpers.ts";
 
 // The patch loop calls global fetch for /api/patch and /api/outcome. These tests replace it with a
@@ -137,4 +138,23 @@ test("a non-200 patch response makes applyRequest throw and posts no outcome", a
     await assert.rejects(() => applyRequest(g, nodeSpawn, "change the tick", "test-model"), /upstream_error/);
     assert.equal(f.outcome.length, 0);
   } finally { g.stop(); f.restore(); }
+});
+
+test("the fixed test patch rolls back on the time limit with no fetch and the game still steps", { timeout: 20000 }, async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => { calls += 1; throw new Error("fetch must not be called for a fixture"); }) as typeof fetch;
+  const g = await startedGame();
+  try {
+    const r = await applyRequest(g, nodeSpawn, SAFETY_NET_FIXTURE.label, "test-model", SAFETY_NET_FIXTURE);
+    assert.equal(r.result, "rolled_back");
+    assert.equal(r.fixture, true);
+    assert.equal(r.attempts, 1);
+    assert.match(String(r.reason), /time limit/);
+    assert.equal(calls, 0, "a fixture must never call the API or post an outcome");
+    assert.equal(g.lastGood.onTick, DEFAULT_HOOKS.onTick, "live rules must not change after a fixture rollback");
+    const before = g.world?.tick ?? 0;
+    const after = await g.step(INPUT, 5, GAME.tickSeconds);
+    assert.equal(after?.tick, before + 5);
+  } finally { g.stop(); globalThis.fetch = original; }
 });

@@ -29,6 +29,8 @@ export interface SessionRow {
   modelId: string | null;
   ms: number;
   result: "applied" | "rolled_back" | "failed";
+  /** True for the fixed test patch, which never reaches the model. */
+  fixture?: boolean;
 }
 
 const bench = JSON.parse(benchRaw) as BenchSummary;
@@ -126,13 +128,14 @@ function renderSession(): void {
       const time = row.at.toLocaleTimeString("en-GB", { hour12: false });
       const cls = row.result === "applied" ? "res-applied" : row.result === "rolled_back" ? "res-rolled" : "res-failed";
       const label = row.result === "applied" ? "Applied" : row.result === "rolled_back" ? "Rolled back" : "Failed";
+      const mark = row.fixture ? ` <span class="row-fixture mono">fixture</span>` : "";
       const model = row.modelId ? esc(row.modelId) : "—";
       return `<tr>
         <td class="cell-mono">${esc(time)}</td>
         <td>${esc(row.request)}</td>
         <td class="cell-mono">${model}</td>
         <td class="cell-mono">${fmtInt(row.ms)}</td>
-        <td class="${cls}">${label}</td>
+        <td class="${cls}">${label}${mark}</td>
       </tr>`;
     })
     .join("");

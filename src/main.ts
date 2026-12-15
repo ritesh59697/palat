@@ -2,11 +2,13 @@ import "@fontsource/instrument-serif/400.css";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 
-import { GAME } from "./engine/config.ts";
+import { GAME, PROBE } from "./engine/config.ts";
 import { DEFAULT_HOOKS } from "./engine/defaults.ts";
 import type { HookSources } from "./engine/types.ts";
 import { browserSpawn, LiveGame, probeChange } from "./sandbox/host.ts";
-import { applyRequest, type PatchResult } from "./patch/loop.ts";
+import type { ProbeResult } from "./sandbox/probe.ts";
+import { SAFETY_NET_FIXTURE } from "./patch/fixtures.ts";
+import { applyRequest } from "./patch/loop.ts";
 import { draw, type Halo } from "./render.ts";
 import {
   AUTO_DEMO,
@@ -24,11 +26,13 @@ import {
   showProbe,
   showReset,
   showResult,
+  showSurvival,
 } from "./ui/card.ts";
 import { mountHow } from "./ui/how.ts";
 import { createInput, type InputFlags } from "./ui/input.ts";
 import { addSessionRow, mountMeasured } from "./ui/measured.ts";
-import { STARTERS } from "./ui/starters.ts";
+import { STARTERS, type Starter } from "./ui/starters.ts";
+import { compareSurvival } from "./ui/survival.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const ctx = canvas.getContext("2d")!;
@@ -77,9 +81,12 @@ let halos: Halo[] = [];
 let lastSwap: { old: HookSources; next: HookSources } | null = null;
 // Every submit bumps this; late probe answers from an older patch are dropped.
 let patchSeq = 0;
-// Request text of every applied patch this session, in order, and the hooks earlier rules rewrote.
+// Request text of every applied patch this session, in order, and each one's own probe result.
 const appliedRules: string[] = [];
-const rewrittenByEarlier = new Set<string>();
+interface AppliedRule { request: string; probe: Promise<ProbeResult> }
+const appliedRuleData: AppliedRule[] = [];
+
+const emptyProbe = (): ProbeResult => ({ kinds: [], player: false, notes: [] });
 
 input.onRealInput(() => {
   idleSince = performance.now();
@@ -101,21 +108,6 @@ function setBusy(value: boolean): void {
   for (const button of startersEl.querySelectorAll<HTMLButtonElement>("button")) button.disabled = value;
 }
 
-/** Hooks a patch actually rewrote (diff lines beyond context). */
-function rewrittenHooks(diff: PatchResult["diff"]): string[] {
-  return Object.entries(diff)
-    .filter(([, lines]) => lines.some((line) => line.op !== " "))
-    .map(([hook]) => hook);
-}
-
-function overlapWarning(hooks: string[]): string {
-  if (hooks.length === 1) {
-    return `this patch rewrote ${hooks[0]}, which an earlier rule also changed; check that earlier rule still works`;
-  }
-  const list = hooks.join(", ");
-  return `this patch rewrote ${list}, which earlier rules also changed; check that those earlier rules still work`;
-}
-
 function renderRules(): void {
   rulesEl.hidden = appliedRules.length === 0;
   rulesList.replaceChildren();
@@ -126,7 +118,7 @@ function renderRules(): void {
   }
 }
 
-function renderStarters(onPick: (text: string) => void): void {
+function renderStarters(onPick: (starter: Starter) => void): void {
   startersEl.replaceChildren();
   for (const starter of STARTERS) {
     const button = document.createElement("button");
@@ -141,8 +133,9 @@ function renderStarters(onPick: (text: string) => void): void {
       button.append(tag);
     }
     button.addEventListener("click", () => {
-      reqEl.value = starter.text;
-      onPick(starter.text);
+      // A fixture chip is not a request, so it must not fill the text box with its own label.
+      if (!starter.fixture) reqEl.value = starter.text;
+      onPick(starter);
     });
     startersEl.append(button);
   }
@@ -203,7 +196,7 @@ async function boot(): Promise<void> {
     }
     applied = 0;
     appliedRules.length = 0;
-    rewrittenByEarlier.clear();
+    appliedRuleData.length = 0;
     halos = [];
     preSwap = null;
     haloPending = false;
@@ -230,10 +223,7 @@ async function boot(): Promise<void> {
       if (!modelLabel) throw new Error("service_unreachable");
       const result = await applyRequest(game, browserSpawn, text, modelLabel);
       stopTicker();
-      const swap = lastSwap;
-      const rewritten = result.result === "applied" ? rewrittenHooks(result.diff) : [];
-      const overlap = rewritten.filter((hook) => rewrittenByEarlier.has(hook));
-      showResult(card, result, overlap.length ? overlapWarning(overlap) : undefined);
+      showResult(card, result);
       if (result.result === "applied") {
         applied += 1;
         updateRulesChip();
@@ -243,26 +233,14 @@ async function boot(): Promise<void> {
         haloPending = true;
         postTracker.reset();
         appliedRules.push(text);
-        for (const hook of rewritten) rewrittenByEarlier.add(hook);
         renderRules();
-        // Measured "what changed": run both rule sets in a throwaway worker, then ring what differs.
-        if (swap && swap.next === game.lastGood) {
-          const { old: before, next: after } = swap;
-          void probeChange(browserSpawn, before, after).then((probe) => {
-            if (seq !== patchSeq) return;
-            const world = game.world;
-            if (world) {
-              halos.push({
-                ids: new Set<number>(),
-                player: probe.player,
-                kinds: new Set<string>(probe.kinds),
-                start: world.time,
-                seconds: AUTO_DEMO.haloSeconds,
-              });
-            }
-            showProbe(card, probe);
-          });
-        }
+        // Remember this rule's own probe; later patches are checked against a cumulative probe.
+        const swap = lastSwap;
+        const measurable = swap && swap.next === game.lastGood ? swap : null;
+        const ownProbe = measurable ? probeChange(browserSpawn, measurable.old, measurable.next) : Promise.resolve(emptyProbe());
+        appliedRuleData.push({ request: text, probe: ownProbe });
+        const earlier = appliedRuleData.slice(0, -1);
+        if (measurable) void trackSurvival(seq, earlier, ownProbe, measurable.next).catch((err) => console.error("survival probe", err));
       }
       addSessionRow({ at: new Date(), request: text, modelId: result.model.id, ms: result.totalMs, result: result.result });
     } catch (err) {
@@ -277,12 +255,77 @@ async function boot(): Promise<void> {
     }
   }
 
+  /**
+   * Measured "what changed" for the new patch, then the cumulative probe (defaults vs. what is live)
+   * that decides which earlier rules still show. A timeout is reported, never claimed as survival.
+   */
+  async function trackSurvival(seq: number, earlier: AppliedRule[], ownProbe: Promise<ProbeResult>, live: HookSources): Promise<void> {
+    const cumStart = performance.now();
+    const cumulative = probeChange(browserSpawn, DEFAULT_HOOKS, live).then((result) => ({
+      result,
+      timedOut: performance.now() - cumStart >= PROBE.timeoutMs,
+    }));
+    const own = await ownProbe;
+    const cum = await cumulative;
+    const earlierProbes = await Promise.all(earlier.map((rule) => rule.probe));
+    if (seq !== patchSeq) return;
+    const world = game.world;
+    if (world) {
+      halos.push({
+        ids: new Set<number>(),
+        player: own.player,
+        kinds: new Set<string>(own.kinds),
+        start: world.time,
+        seconds: AUTO_DEMO.haloSeconds,
+      });
+    }
+    showProbe(card, own);
+    if (earlier.length > 0) {
+      const report = compareSurvival(
+        earlier.map((rule, i) => ({ request: rule.request, kinds: earlierProbes[i].kinds, player: earlierProbes[i].player })),
+        cum.timedOut ? null : cum.result,
+      );
+      showSurvival(card, report);
+    }
+  }
+
+  /** The fixed test patch: no model call, one sandbox attempt, and the live rules stay as they are. */
+  async function runFixture(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    patchSeq += 1;
+    setBusy(true);
+    demoArmed = false;
+    demo.cancel();
+    const started = performance.now();
+    const stopTicker = showPatching(card, SAFETY_NET_FIXTURE.label, "Testing the safety net");
+    try {
+      const result = await applyRequest(game, browserSpawn, SAFETY_NET_FIXTURE.label, modelLabel, SAFETY_NET_FIXTURE);
+      stopTicker();
+      showResult(card, result);
+      addSessionRow({
+        at: new Date(), request: SAFETY_NET_FIXTURE.label, modelId: null,
+        ms: result.totalMs, result: result.result, fixture: true,
+      });
+    } catch (err) {
+      stopTicker();
+      showError(card, (err as Error).message);
+      addSessionRow({
+        at: new Date(), request: SAFETY_NET_FIXTURE.label, modelId: null,
+        ms: performance.now() - started, result: "failed", fixture: true,
+      });
+    } finally {
+      busy = false;
+      setBusy(false);
+    }
+  }
+
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const text = reqEl.value.trim();
     if (text) void submit(text);
   });
-  renderStarters((text) => void submit(text));
+  renderStarters((starter) => void (starter.fixture ? runFixture() : submit(starter.text)));
 
   addEventListener("resize", fitCanvas);
 

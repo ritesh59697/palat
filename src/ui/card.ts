@@ -1,6 +1,8 @@
+import { SAFETY_NET_FIXTURE } from "../patch/fixtures.ts";
 import type { PatchResult } from "../patch/loop.ts";
 import type { ProbeResult } from "../sandbox/probe.ts";
 import { esc, fmtInt } from "./dom.ts";
+import type { SurvivalReport } from "./survival.ts";
 
 function pulse(card: HTMLElement): void {
   card.classList.remove("card-in");
@@ -24,11 +26,11 @@ export function showAutoDemoNote(card: HTMLElement): void {
 }
 
 /** Shows a live millisecond ticker while the request is in flight; returns a stop function. */
-export function showPatching(card: HTMLElement, request: string): () => void {
+export function showPatching(card: HTMLElement, request: string, chipLabel = "Patching"): () => void {
   card.hidden = false;
   card.innerHTML = `
     <div class="card-head">
-      <span class="chip chip-patching mono">Patching</span>
+      <span class="chip chip-patching mono">${esc(chipLabel)}</span>
       <span class="card-clock mono" data-ticker>0 ms</span>
     </div>
     <p class="card-summary">${esc(request)}</p>
@@ -58,18 +60,21 @@ function diffHtml(diff: PatchResult["diff"]): string {
   return blocks.join("");
 }
 
-export function showResult(card: HTMLElement, r: PatchResult, warning?: string): void {
+export function showResult(card: HTMLElement, r: PatchResult): void {
   card.hidden = false;
   const applied = r.result === "applied";
   const chip = applied ? `<span class="chip chip-ok mono">Applied</span>` : `<span class="chip chip-bad mono">Rolled back</span>`;
   const summary = r.summary ? esc(r.summary) : "No summary returned.";
   const reason = r.reason ? `<p class="card-reason">${esc(r.reason)}</p>` : "";
-  const warn = warning ? `<p class="card-warn">${esc(warning)}</p>` : "";
+  const fixtureLabel = r.fixture ? `<p class="card-flag mono">${esc(SAFETY_NET_FIXTURE.label)}</p>` : "";
   const flag = r.fallback
     ? `<p class="card-flag mono">FALLBACK: canned reply, model unavailable</p>`
     : r.stub
       ? `<p class="card-flag mono">STUB: no model call</p>`
       : "";
+  const note = r.fixture
+    ? `<p class="card-note mono">no model call · end to end ${fmtInt(r.totalMs)} ms · sim ${r.passed}/${r.total} · attempt ${r.attempts}</p>`
+    : `<p class="card-note mono">model ${esc(r.model.id)} · model ${fmtInt(r.upstreamMs)} ms · end to end ${fmtInt(r.totalMs)} ms · sim ${r.passed}/${r.total} · attempt ${r.attempts}</p>`;
   const diff = diffHtml(r.diff);
   const details = diff
     ? `<details class="card-diff"><summary>Diff</summary><pre>${diff}</pre></details>`
@@ -80,10 +85,10 @@ export function showResult(card: HTMLElement, r: PatchResult, warning?: string):
       ${chip}
       <span class="card-clock mono">${fmtInt(r.totalMs)} ms</span>
     </div>
+    ${fixtureLabel}
     <p class="card-summary">${summary}</p>
     ${reason}
-    ${warn}
-    <p class="card-note mono">model ${esc(r.model.id)} · model ${fmtInt(r.upstreamMs)} ms · end to end ${fmtInt(r.totalMs)} ms · sim ${r.passed}/${r.total} · attempt ${r.attempts}</p>
+    ${note}
     ${flag}
     ${details}`;
   pulse(card);
@@ -110,6 +115,19 @@ export function showProbe(card: HTMLElement, probe: ProbeResult): void {
       .join("")}</ul>`;
     card.append(details);
   }
+}
+
+/** Appends the measured survival check for earlier rules, one mono line each. */
+export function showSurvival(card: HTMLElement, report: SurvivalReport): void {
+  const block = document.createElement("div");
+  block.className = "card-survival";
+  block.dataset.survival = "";
+  const lines = report.rules
+    .map((rule) => `<p class="card-survival-line mono">${esc(rule.line)}</p>`)
+    .join("");
+  const warn = report.warning ? `<p class="card-warn">${esc(report.warning)}</p>` : "";
+  block.innerHTML = `<p class="card-note mono">earlier rules, checked against the defaults:</p>${lines}${warn}`;
+  card.append(block);
 }
 
 /** Shown after the rules are swapped back to the defaults. */
