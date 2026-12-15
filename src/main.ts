@@ -4,12 +4,21 @@ import "@fontsource-variable/geist-mono";
 
 import { GAME } from "./engine/config.ts";
 import { DEFAULT_HOOKS } from "./engine/defaults.ts";
-import type { Input } from "./engine/types.ts";
+import type { HookSources } from "./engine/types.ts";
 import { browserSpawn, LiveGame } from "./sandbox/host.ts";
 import { applyRequest } from "./patch/loop.ts";
-import { draw } from "./render.ts";
-import { showEmptyCard, showError, showPatching, showResult } from "./ui/card.ts";
+import { draw, type Halo } from "./render.ts";
+import {
+  AUTO_DEMO,
+  AutoDemo,
+  capturePreSwap,
+  compareHalos,
+  SpeedTracker,
+  type PreSwap,
+} from "./ui/autodemo.ts";
+import { showAutoDemoNote, showEmptyCard, showError, showPatching, showResult } from "./ui/card.ts";
 import { mountHow } from "./ui/how.ts";
+import { createInput, type InputFlags } from "./ui/input.ts";
 import { addSessionRow, mountMeasured } from "./ui/measured.ts";
 import { STARTERS } from "./ui/starters.ts";
 
@@ -36,14 +45,26 @@ function fitCanvas(): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-const keys = new Set<string>();
-let jumpQueued = false;
-addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") { if (!keys.has("jump")) jumpQueued = true; keys.add("jump"); e.preventDefault(); }
-  else keys.add(e.code);
+// One input path: keyboard, touch and the scripted demo all feed these flags.
+const scripted: InputFlags = { left: false, right: false, jumpQueued: false, jumpHeld: false };
+const input = createInput(scripted);
+const demo = new AutoDemo();
+
+// Halo bookkeeping: top speeds around the swap, then a real before/after compare.
+const preTracker = new SpeedTracker();
+const postTracker = new SpeedTracker();
+let preCaptureActive = false;
+let preSwap: PreSwap | null = null;
+let appliedAt = 0;
+let idleSince = 0;
+let demoArmed = false;
+let haloPending = false;
+let halo: Halo | null = null;
+
+input.onRealInput(() => {
+  idleSince = performance.now();
+  demo.cancel();
 });
-addEventListener("keyup", (e) => { if (["Space", "ArrowUp", "KeyW"].includes(e.code)) keys.delete("jump"); keys.delete(e.code); });
 
 let applied = 0;
 let modelLabel = "";
@@ -101,10 +122,22 @@ async function boot(): Promise<void> {
     return;
   }
 
+  // The patch loop swaps through this method; wrap it to photograph the world just before.
+  const swapNow = game.swap.bind(game);
+  game.swap = (hooks: HookSources): Promise<boolean> => {
+    preSwap = capturePreSwap(game.world, preTracker.snapshot());
+    preCaptureActive = false;
+    return swapNow(hooks);
+  };
+
   async function submit(text: string): Promise<void> {
     if (busy || !text) return;
     busy = true;
     setBusy(true);
+    demoArmed = false;
+    demo.cancel();
+    preTracker.reset();
+    preCaptureActive = true;
     const started = performance.now();
     const stopTicker = showPatching(card, text);
     try {
@@ -115,6 +148,12 @@ async function boot(): Promise<void> {
       if (result.result === "applied") {
         applied += 1;
         updateRulesChip();
+        appliedAt = performance.now();
+        idleSince = appliedAt;
+        demoArmed = true;
+        haloPending = true;
+        halo = null;
+        postTracker.reset();
       }
       addSessionRow({ at: new Date(), request: text, modelId: result.model.id, ms: result.totalMs, result: result.result });
     } catch (err) {
@@ -123,6 +162,7 @@ async function boot(): Promise<void> {
       showError(card, message);
       addSessionRow({ at: new Date(), request: text, modelId: null, ms: performance.now() - started, result: "failed" });
     } finally {
+      preCaptureActive = false;
       busy = false;
       setBusy(false);
     }
@@ -140,13 +180,34 @@ async function boot(): Promise<void> {
   let last = performance.now();
   let acc = 0;
   const frame = async (now: number) => {
+    const holding = input.manual.left || input.manual.right || input.manual.jumpHeld;
+    if (demoArmed && !holding && now - idleSince >= AUTO_DEMO.idleMs) {
+      demoArmed = false;
+      demo.start(now);
+      showAutoDemoNote(card);
+    }
+    demo.update(now, scripted);
+
     acc = Math.min(acc + (now - last) / 1000, GAME.tickSeconds * GAME.maxTicksPerFrame);
     last = now;
     const ticks = Math.floor(acc / GAME.tickSeconds);
     acc -= ticks * GAME.tickSeconds;
-    const input: Input = { left: keys.has("ArrowLeft") || keys.has("KeyA"), right: keys.has("ArrowRight") || keys.has("KeyD"), jumpPressed: jumpQueued, jumpHeld: keys.has("jump") };
-    if (ticks > 0) { jumpQueued = false; await game.step(input, ticks, GAME.tickSeconds); }
-    if (game.world) { fitCanvas(); draw(ctx, game.world, LOGICAL_W, LOGICAL_H); }
+    if (ticks > 0) await game.step(input.read(ticks), ticks, GAME.tickSeconds);
+    if (game.world) {
+      if (preCaptureActive) preTracker.observe(game.world);
+      if (haloPending) {
+        postTracker.observe(game.world);
+        if (preSwap && now - appliedAt >= AUTO_DEMO.haloDelayMs) {
+          const diff = compareHalos(preSwap, postTracker.snapshot(), game.world);
+          halo = diff.ids.size > 0 || diff.player
+            ? { ids: diff.ids, player: diff.player, start: game.world.time, seconds: AUTO_DEMO.haloSeconds }
+            : null;
+          haloPending = false;
+        }
+      }
+      fitCanvas();
+      draw(ctx, game.world, LOGICAL_W, LOGICAL_H, halo ?? undefined);
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

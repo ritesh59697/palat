@@ -28,9 +28,13 @@ const median = times.length
 const counts = new Map();
 for (const r of ok) if (r.served) counts.set(r.served, (counts.get(r.served) ?? 0) + 1);
 
+// The model id that was requested (not served) comes from the log rows too.
+const requestedModels = [...new Set(ok.map((r) => r.model).filter(Boolean))];
+
 const summary = {
   source: "proof/latency-bench.jsonl",
   latestAt: rows.reduce((latest, r) => (r.at && (!latest || r.at > latest) ? r.at : latest), null),
+  requestedModels,
   rows: rows.length,
   calls: ok.length,
   failed: rows.length - ok.length,

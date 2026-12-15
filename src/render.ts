@@ -4,7 +4,7 @@ interface Palette {
   sunken: string; panel: string; ink: string; accent: string;
   line: string;
   mono: string;
-  pad: number; s1: number; s6: number;
+  pad: number; s1: number; s2: number; s6: number;
   label: number; ui: number;
 }
 
@@ -20,7 +20,7 @@ function palette(): Palette {
     sunken: v("--sunken"), panel: v("--panel"), ink: v("--ink"), accent: v("--accent"),
     line: v("--line"),
     mono: v("--mono"),
-    pad: px("--s4"), s1: px("--s1"), s6: px("--s6"),
+    pad: px("--s4"), s1: px("--s1"), s2: px("--s2"), s6: px("--s6"),
     label: px("--label"), ui: px("--ui"),
   };
   return cached;
@@ -215,7 +215,34 @@ function drawHud(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, view
   ctx.restore();
 }
 
-export function draw(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, viewH: number): void {
+/** Saffron rings around the entities the newest patch observably changed. */
+export interface Halo {
+  ids: ReadonlySet<number>;
+  player: boolean;
+  start: number;
+  seconds: number;
+}
+
+function drawHalos(ctx: CanvasRenderingContext2D, w: Snapshot, halo: Halo, c: Palette): void {
+  const left = halo.start + halo.seconds - w.time;
+  if (left <= 0 || (halo.ids.size === 0 && !halo.player)) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, left / (halo.seconds / 4));
+  ctx.strokeStyle = c.accent;
+  ctx.lineWidth = 1.5;
+  const pad = c.s2;
+  const ring = (x: number, y: number, width: number, height: number) => {
+    const radius = Math.min(width, height) / 2 + pad;
+    ctx.beginPath();
+    ctx.roundRect(x - pad, y - pad, width + 2 * pad, height + 2 * pad, radius);
+    ctx.stroke();
+  };
+  for (const e of w.entities) if (!e.dead && halo.ids.has(e.id)) ring(e.x, e.y, e.w, e.h);
+  if (halo.player) ring(w.player.x, w.player.y, w.player.w, w.player.h);
+  ctx.restore();
+}
+
+export function draw(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, viewH: number, halo?: Halo): void {
   const c = palette();
   const cam = Math.max(0, Math.min(w.cfg.worldW - viewW, w.player.x - viewW / 2));
 
@@ -235,6 +262,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: Snapshot, viewW: number, 
   }
   for (const e of w.entities) drawEntity(ctx, e, c);
   drawPlayer(ctx, w.player, w.time, w.cfg.moveSpeed, c);
+  if (halo) drawHalos(ctx, w, halo, c);
 
   ctx.restore();
   drawHud(ctx, w, viewW, viewH, c);

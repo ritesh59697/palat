@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Palat</title>
-  <meta name="description" content="Say a rule. A model patches one rule, a sandbox tests it, and the game swaps it in without pausing." />
+  <meta name="description" content="Say a rule. A model patches one rule, a sandbox tests it, the game swaps it in. A bad patch rolls back." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -26,56 +26,55 @@
   </header>
 
   <main>
-    <section class="hero">
-      <div class="container">
-        <p class="label mono">A game you rewrite while you play</p>
-        <h1><span>Say a rule.</span><span class="h1-dim">The game rewrites itself.</span></h1>
-        <p class="lead">Type what you want to change. A model patches one rule, a sandbox tests it, and the game swaps it in without pausing. A bad patch rolls back.</p>
-        <div class="cta-row">
-          <a class="pill solid" href="#play">Play now
-            <span class="arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
-            </span>
-          </a>
-          <a class="pill ghost" href="#how">How it is checked</a>
-        </div>
-        <ul class="facts">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Tested in a sandbox first</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>Bad patches roll back</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>The game never pauses</li>
-        </ul>
-      </div>
-    </section>
-
-    <section id="play" class="play">
-      <div class="art-band" aria-hidden="true"></div>
+    <section id="play" class="stage-section">
       <div class="container stage">
-        <div class="window-wrap">
-          <div class="window">
-            <div class="titlebar">
-              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="window-title mono">palat / level 1</span>
-              <span id="rules-chip" class="chip chip-live mono">rules v1 live</span>
-            </div>
-            <canvas id="game" width="960" height="600" aria-label="Palat game"></canvas>
+        <div class="stage-copy">
+          <p class="label mono">A game you rewrite while you play</p>
+          <h1 class="stage-h1"><span>Say a rule.</span><span class="h1-dim">The game rewrites itself.</span></h1>
+          <p class="lead">Type a change. A model patches one rule, a sandbox tests it, the game swaps it in. A bad patch rolls back.</p>
+          <div class="prompt-bar">
+            <form id="ask" class="ask">
+              <label class="sr-only" for="req">Describe a rule change</label>
+              <input id="req" name="req" type="text" autocomplete="off" placeholder="coins run away from me" />
+              <button id="patch-btn" class="pill solid ask-submit" type="submit">Patch</button>
+            </form>
+            <span class="helper mono">Enter to send</span>
           </div>
+          <div id="starters" class="chips" role="group" aria-label="Starter rules"></div>
+        </div>
+
+        <div class="stage-game">
+          <div class="window-wrap">
+            <div class="art" aria-hidden="true"></div>
+            <div class="window">
+              <div class="titlebar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="window-title mono">palat / level 1</span>
+                <span id="rules-chip" class="chip chip-live mono">rules v1 live</span>
+              </div>
+              <canvas id="game" width="960" height="600" aria-label="Palat game"></canvas>
+            </div>
+          </div>
+          <p class="controls mono">Arrows or A/D move, Space jump (twice for double jump).</p>
+          <div class="touch-controls" role="group" aria-label="Touch controls">
+            <button type="button" class="touch-btn" data-touch="left" aria-label="Move left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+            </button>
+            <button type="button" class="touch-btn" data-touch="right" aria-label="Move right">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </button>
+            <button type="button" class="touch-btn touch-jump" data-touch="jump" aria-label="Jump">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-after">
           <aside id="card" class="patch-card" aria-live="polite">
             <p class="card-empty">No patches yet. Pick a chip or type your own.</p>
           </aside>
+          <p class="facts-line mono">Tested in a sandbox first · Bad patches roll back · The game keeps running while it patches</p>
         </div>
-
-        <p class="controls mono">ARROWS OR A/D MOVE, SPACE JUMP (twice for double jump).</p>
-
-        <div class="prompt-bar">
-          <form id="ask" class="ask">
-            <label class="sr-only" for="req">Describe a rule change</label>
-            <input id="req" name="req" type="text" autocomplete="off" placeholder="coins run away from me" />
-            <button id="patch-btn" class="pill solid ask-submit" type="submit">Patch</button>
-          </form>
-          <span class="helper mono">Enter to send</span>
-        </div>
-
-        <div id="starters" class="chips" role="group" aria-label="Starter rules"></div>
       </div>
     </section>
 
@@ -115,7 +114,7 @@
       <div class="container">
         <p class="label mono band-label">Measured</p>
         <h2>Measured, not claimed</h2>
-        <p class="band-lead">Every figure below is read from this build's benchmark log, <code class="mono" data-bench-source></code>.</p>
+        <p class="band-lead">Every figure below is read from this build's benchmark log, <code class="mono" data-bench-source></code>. <span data-bench-provenance></span></p>
 
         <div class="bench-stats">
           <div class="stat"><span class="stat-k mono">Calls</span><span class="stat-v mono" data-stat="calls"></span></div>
@@ -149,7 +148,7 @@
           </div>
         </div>
 
-        <p class="footnote mono">Latency is for one patch request. Run <code>npm run bench</code> to reproduce.</p>
+        <p class="footnote mono">Each figure above times one model request. Run <code>npm run bench</code> to reproduce.</p>
       </div>
     </section>
   </main>

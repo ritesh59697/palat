@@ -11,6 +11,7 @@ interface BenchCall {
 interface BenchSummary {
   source: string;
   latestAt: string | null;
+  requestedModels: string[];
   rows: number;
   calls: number;
   failed: number;
@@ -33,6 +34,30 @@ export interface SessionRow {
 const bench = JSON.parse(benchRaw) as BenchSummary;
 const session: SessionRow[] = [];
 let sessionBody: HTMLElement | null = null;
+
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+/** Where the numbers come from, with the date range computed from the rows themselves. */
+function renderProvenance(): void {
+  const node = document.querySelector<HTMLElement>("[data-bench-provenance]");
+  if (!node) return;
+  const ats = bench.callTimes
+    .map((call) => call.at)
+    .filter((at): at is string => !!at)
+    .sort();
+  const first = ats.length ? new Date(ats[0]) : null;
+  const last = ats.length ? new Date(ats[ats.length - 1]) : null;
+  const range =
+    first && last
+      ? first.toDateString() === last.toDateString()
+        ? DATE.format(first)
+        : `${DATE.format(first)} to ${DATE.format(last)}`
+      : "dates not logged";
+  const models = bench.requestedModels.length ? bench.requestedModels.join(", ") : "auto";
+  node.textContent =
+    `${fmtInt(bench.calls)} direct API calls from scripts/bench.mjs, one fixed prompt, model ${models}, reasoning off, ${range}. ` +
+    "A patch in the game also includes the sim gate, so its end-to-end time is longer; the “This session” table shows those.";
+}
 
 function stat(key: string, value: string, unit?: string): void {
   const node = document.querySelector<HTMLElement>(`[data-stat="${key}"]`);
@@ -116,6 +141,7 @@ function renderSession(): void {
 export function mountMeasured(): void {
   const source = document.querySelector<HTMLElement>("[data-bench-source]");
   if (source) source.textContent = bench.source;
+  renderProvenance();
 
   stat("calls", fmtInt(bench.calls));
   stat("median", bench.medianMs == null ? "—" : fmtInt(bench.medianMs), bench.medianMs == null ? undefined : "ms");

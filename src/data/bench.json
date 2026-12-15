@@ -1,6 +1,9 @@
 {
   "source": "proof/latency-bench.jsonl",
   "latestAt": "2026-12-15T06:58:26.984Z",
+  "requestedModels": [
+    "auto"
+  ],
   "rows": 20,
   "calls": 20,
   "failed": 0,

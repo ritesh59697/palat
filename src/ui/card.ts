@@ -12,6 +12,16 @@ export function showEmptyCard(card: HTMLElement): void {
   card.innerHTML = `<p class="card-empty">No patches yet. Pick a chip or type your own.</p>`;
 }
 
+/** Added to the card while the page is driving the game with scripted input. */
+export function showAutoDemoNote(card: HTMLElement): void {
+  if (card.querySelector("[data-autodemo]")) return;
+  const note = document.createElement("p");
+  note.className = "card-note mono";
+  note.dataset.autodemo = "";
+  note.textContent = "AUTO-DEMO: the page pressed keys for you; the rule that moves things is the live patch";
+  card.append(note);
+}
+
 /** Shows a live millisecond ticker while the request is in flight; returns a stop function. */
 export function showPatching(card: HTMLElement, request: string): () => void {
   card.hidden = false;
