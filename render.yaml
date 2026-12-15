@@ -1,0 +1,46 @@
+# Render Blueprint. The only value entered by hand is FIREWORKS_API_KEY (sync: false).
+services:
+  - type: web
+    name: palat
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: FIREWORKS_API_KEY
+        sync: false
+      - key: FIREWORKS_BASE_URL
+        value: "https://api.fireworks.ai/inference/v1"
+      - key: MODELS_JSON
+        value: "[{\"label\":\"auto\",\"id\":\"auto\",\"inPerM\":1.2,\"outPerM\":4.8}]"
+      - key: PATCH_MAX_OUTPUT_TOKENS
+        value: "700"
+      - key: PATCH_TEMPERATURE
+        value: "0.2"
+      - key: PATCH_MAX_REQUEST_CHARS
+        value: "300"
+      - key: PATCH_MAX_SOURCE_CHARS
+        value: "8000"
+      - key: SPEND_CAP_USD
+        value: "1"
+      - key: RATE_LIMIT_MAX
+        value: "12"
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: UPSTREAM_TIMEOUT_MS
+        value: "20000"
+      - key: PATCH_STUB
+        value: "0"
+      - key: PATCH_FALLBACK
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: PROOF_DIR
+        value: "proof"
+      - key: PATCH_REASONING_EFFORT
+        value: "none"
