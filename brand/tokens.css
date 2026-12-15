@@ -1,0 +1,27 @@
+/* Palat brand tokens. Four named colours; everything in the UI derives from these. */
+:root {
+  --c001-paper: #F2EADB;   /* ground */
+  --c002-cream: #FBF6EA;   /* panel */
+  --c003-ink:   #1A1630;   /* ink, deep indigo-black */
+  --c004-saffron: #E8531D; /* the one accent */
+
+  --ground: var(--c001-paper); --panel: var(--c002-cream); --sunken: #E8DFCB;
+  --ink: var(--c003-ink); --accent: var(--c004-saffron);
+  --muted: rgba(26,22,48,.64); --faint: rgba(26,22,48,.44);
+  --line: rgba(26,22,48,.10); --line-strong: rgba(26,22,48,.18);
+  --ok: #2E7D4F; --warn: #B7791F; --bad: #B3261E; /* status chips only */
+
+  --display: "Instrument Serif", Georgia, serif;
+  --sans: "Geist Variable", "Geist", system-ui, sans-serif;
+  --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+
+  --h1: clamp(44px, 6.4vw, 92px); --h1-w: 400; --h1-ls: -.035em; --h1-lh: .98;
+  --h2: clamp(32px, 3.8vw, 52px); --h2-w: 400; --h2-ls: -.03em; --h2-lh: 1.04;
+  --lead: 18px; --body: 15px; --ui: 13px; --label: 11px;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px; --s9: 96px;
+  --r-pill: 999px; --r-panel: 12px; --r-inner: 8px; --r-band: 20px;
+  --shadow-card: 0 1px 10px rgba(26,22,48,.06);
+  --shadow-hero: 0 30px 80px -30px rgba(26,22,48,.28);
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
