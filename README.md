@@ -9,7 +9,7 @@ Built for the Fireworks Ultra-fast Buildathon (project started Dec 15, 2026). Pe
 ## Verify in 2 minutes
 
 1. `npm install` then `cp .env.example .env`. Set `FIREWORKS_API_KEY` (your own key) in `.env`, or set `PATCH_STUB=1` to run with canned replies (every stub reply is labelled STUB on screen).
-2. `npm test` : 31 tests, about 10 s. They cover the engine, the sandbox kill on an infinite loop, the sim gate, the patch parser, the proxy's spend cap and rate limit, the HTTP API and the client patch loop.
+2. `npm test` : 36 tests, about 10 s. They cover the engine, the sandbox kill on an infinite loop, the sim gate, the patch parser, the proxy's spend cap and rate limit, the HTTP API and the client patch loop.
 3. `npm run dev`, open the page, click "coins run away from me". The card shows the served model id, model time, end-to-end time and `12/12` sim checks. Click "make the game hang": it must show ROLLED BACK while the game keeps moving.
 4. `npm run bench` times 20 direct calls (needs a real key). The page's Measured band is generated from `proof/latency-bench.jsonl` by `npm run bench:summary`.
 
@@ -26,7 +26,7 @@ Runtime calls use model `auto` through the Fireworks API. What `auto` served is 
 
 ## AI disclosure
 
-Written with AI assistance. Before routing, the engine, sandbox, proxy, client and first tests were written with Claude Code (Claude). From Dec 15 the project's Claude Code sessions were routed through Fireworks Nexus (`scripts/nexus-claude.sh`), which wrote the UI and several test files. `proof/nexus-log.md` records each task, the model that served it and what was corrected. Hero art is an original render (`tools/render_coins.py`) processed with a halftone filter; no stock or generated imagery.
+Written with AI assistance. Before routing, the engine, sandbox, proxy, client and first tests were written with Claude Code (Claude). Later on Dec 15, coding tasks were handed to Claude Code routed through Fireworks Nexus (`scripts/nexus-claude.sh`), which wrote most of the UI and several test files. Planning, briefs, review and some fixes stayed in a regular Claude Code session. `proof/nexus-log.md` records each task, the model that served it and what was corrected. Hero art is an original render (`tools/render_coins.py`) processed with a halftone filter; no stock or generated imagery.
 
 ## Honest limits
 

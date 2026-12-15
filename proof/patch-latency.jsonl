@@ -1,0 +1,3 @@
+{"id":"03ab63c7-c0c0-4f61-bc54-27234de8c3c5","ts":1797319812709,"label":"auto","model":"auto","served":"deepseek-v4p1-flash-1017-ultrafast","ms":1608,"promptTokens":1054,"completionTokens":169,"truncated":false,"tokensPerSec":105.1}
+{"id":"32186c62-ff3a-48b5-bbd7-a72c9296160d","ts":1797319817388,"label":"auto","model":"auto","served":"glm-5p3","ms":3016,"promptTokens":1014,"completionTokens":143,"truncated":false,"tokensPerSec":47.4}
+{"id":"32186c62-ff3a-48b5-bbd7-a72c9296160d","outcome":"applied","passed":12,"total":12,"attempts":2,"endToEndMs":7805}

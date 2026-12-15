@@ -1,0 +1,8 @@
+{"at":"2026-12-15T06:41:38.295Z","model":"auto","status":401,"ms":845,"error":"The API key you provided is invalid."}
+{"at":"2026-12-15T06:41:39.063Z","model":"accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast","status":401,"ms":766,"error":"The API key you provided is invalid."}
+{"at":"2026-12-15T06:41:39.329Z","model":"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast","status":401,"ms":265,"error":"The API key you provided is invalid."}
+{"at":"2026-12-15T06:44:03.286Z","model":"auto","served":"deepseek-v4p1-flash-1017-ultrafast","status":200,"ms":2844,"tokens":600,"finish":"length"}
+{"at":"2026-12-15T06:44:05.676Z","model":"auto","served":"deepseek-v4p1-flash-1017-ultrafast","status":200,"ms":2389,"tokens":540,"finish":"stop"}
+{"at":"2026-12-15T06:44:07.501Z","model":"auto","served":"deepseek-v4p1-flash-1017-ultrafast","status":200,"ms":1824,"tokens":444,"finish":"stop"}
+{"at":"2026-12-15T06:44:07.770Z","model":"accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast","status":403,"ms":269,"error":"Your Nexus plan includes the Nexus router (firerouter, nexus or auto) and Claude and GPT models. Model \"accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast\" is not included."}
+{"at":"2026-12-15T06:44:08.043Z","model":"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast","status":403,"ms":272,"error":"Your Nexus plan includes the Nexus router (firerouter, nexus or auto) and Claude and GPT models. Model \"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast\" is not included."}
