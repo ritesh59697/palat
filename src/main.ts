@@ -27,7 +27,7 @@ function showCard(r: PatchResult | { error: string }) {
   if ("error" in r) { card.innerHTML = `<p>Request failed: ${esc(r.error)}</p>`; return; }
   const diff = Object.entries(r.diff).map(([k, d]) => `<b>${k}</b>\n` + d.filter((l) => l.op !== " ")
     .map((l) => `<span class="${l.op === "+" ? "add" : "del"}">${l.op} ${esc(l.text)}</span>`).join("\n")).join("\n");
-  card.innerHTML = `<p><b>${r.result === "applied" ? "Applied" : "Rolled back"}</b> ${r.stub ? '<span class="stub">STUB, no model call</span>' : ""}
+  card.innerHTML = `<p><b>${r.result === "applied" ? "Applied" : "Rolled back"}</b> ${r.fallback ? '<span class="stub">FALLBACK: canned reply, model unavailable</span>' : r.stub ? '<span class="stub">STUB, no model call</span>' : ""}
     ${esc(r.summary)}${r.reason ? ` — ${esc(r.reason)}` : ""}<br>
     model ${esc(r.model.label)} (${esc(r.model.id)}) · model ${r.upstreamMs} ms · total ${r.totalMs} ms · sim ${r.passed}/${r.total} · attempts ${r.attempts}</p><pre>${diff}</pre>`;
 }

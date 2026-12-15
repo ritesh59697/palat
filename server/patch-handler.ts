@@ -28,6 +28,11 @@ export function createPatchHandler(deps: HandlerDeps) {
   };
   const fail = (status: number, error: string, extra: Record<string, unknown> = {}): HandlerResult => ({ status, body: { error, ...extra } });
 
+  const fallback = (id: string, request: string, modelLabel: string, t0: number, why: string): HandlerResult => {
+    log({ id, ts: t0, label: modelLabel, fallback: true, why, ms: now() - t0 });
+    return { status: 200, body: { id, stub: true, fallback: true, why, text: stubReply(request), model: { label: modelLabel, id: "fallback-canned" }, upstreamMs: now() - t0, usage: null } };
+  };
+
   async function patch(rawBody: unknown, ip: string): Promise<HandlerResult> {
     if (limited(ip)) return fail(429, "rate_limited");
     const b = rawBody as { request?: unknown; hooks?: unknown; model?: unknown; failure?: unknown; attempt?: unknown };
@@ -58,7 +63,7 @@ export function createPatchHandler(deps: HandlerDeps) {
     const messages = [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: userPrompt(b.request, clean, failure) }];
     const estIn = Math.ceil(JSON.stringify(messages).length / 3);
     const hold = (estIn * model.inPerM + cfg.maxOutputTokens * model.outPerM) / 1e6;
-    if (spent + reserved + hold > cfg.spendCapUsd) return fail(429, "spend_cap_reached");
+    if (spent + reserved + hold > cfg.spendCapUsd) return cfg.fallback ? fallback(id, b.request, model.label, t0, "spend_cap_reached") : fail(429, "spend_cap_reached");
     reserved += hold;
 
     const ctl = new AbortController();
@@ -72,18 +77,19 @@ export function createPatchHandler(deps: HandlerDeps) {
       const ms = now() - t0;
       if (!res.ok) {
         log({ id, ts: t0, label: model.label, model: model.id, status: res.status, ms });
-        return fail(502, "upstream_error", { upstreamStatus: res.status });
+        return cfg.fallback ? fallback(id, b.request, model.label, t0, `upstream_${res.status}`) : fail(502, "upstream_error", { upstreamStatus: res.status });
       }
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; model?: string };
+      const data = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number }; model?: string };
       const text = data.choices?.[0]?.message?.content ?? "";
+      const truncated = data.choices?.[0]?.finish_reason === "length";
       const pin = data.usage?.prompt_tokens ?? 0, pout = data.usage?.completion_tokens ?? 0;
       spent += (pin * model.inPerM + pout * model.outPerM) / 1e6;
-      log({ id, ts: t0, label: model.label, model: model.id, served: data.model, ms, promptTokens: pin, completionTokens: pout, tokensPerSec: pout && ms ? +(pout / (ms / 1000)).toFixed(1) : null });
-      return { status: 200, body: { id, text, model: { label: model.label, id: data.model ?? model.id }, upstreamMs: ms, usage: { prompt: pin, completion: pout } } };
+      log({ id, ts: t0, label: model.label, model: model.id, served: data.model, ms, promptTokens: pin, completionTokens: pout, truncated, tokensPerSec: pout && ms ? +(pout / (ms / 1000)).toFixed(1) : null });
+      return { status: 200, body: { id, text, model: { label: model.label, id: data.model ?? model.id }, upstreamMs: ms, truncated, usage: { prompt: pin, completion: pout } } };
     } catch (err) {
       const aborted = (err as Error)?.name === "AbortError";
       log({ id, ts: t0, label: model.label, model: model.id, error: aborted ? "timeout" : "network", ms: now() - t0 });
-      return fail(504, aborted ? "upstream_timeout" : "upstream_unreachable");
+      return cfg.fallback ? fallback(id, b.request, model.label, t0, aborted ? "upstream_timeout" : "upstream_unreachable") : fail(504, aborted ? "upstream_timeout" : "upstream_unreachable");
     } finally { clearTimeout(timer); reserved -= hold; }
   }
 

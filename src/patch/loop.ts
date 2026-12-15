@@ -6,12 +6,12 @@ import { lineDiff, parsePatch, type DiffLine } from "./parse.ts";
 
 export interface PatchResult {
   id: string; result: "applied" | "rolled_back"; reason?: string; summary: string;
-  model: { label: string; id: string }; stub: boolean; upstreamMs: number; totalMs: number;
+  model: { label: string; id: string }; stub: boolean; fallback: boolean; upstreamMs: number; totalMs: number;
   attempts: number; passed: number; total: number; diff: Record<string, DiffLine[]>;
   usage: { prompt: number; completion: number } | null;
 }
 
-interface ApiOk { id: string; text: string; stub?: boolean; model: { label: string; id: string }; upstreamMs: number; usage: { prompt: number; completion: number } | null }
+interface ApiOk { id: string; text: string; stub?: boolean; fallback?: boolean; truncated?: boolean; why?: string; model: { label: string; id: string }; upstreamMs: number; usage: { prompt: number; completion: number } | null }
 
 async function callApi(request: string, hooks: HookSources, model: string, failure?: string): Promise<ApiOk> {
   const res = await fetch("/api/patch", {
@@ -31,8 +31,9 @@ export async function applyRequest(game: LiveGame, spawn: Spawn, request: string
   let last: Partial<PatchResult> = {};
   for (let attempt = 1; attempt <= 2; attempt++) {
     const r = await callApi(request, base, model, failure);
-    const common = { id: r.id, model: r.model, stub: !!r.stub, upstreamMs: r.upstreamMs, usage: r.usage, attempts: attempt };
+    const common = { id: r.id, model: r.model, stub: !!r.stub, fallback: !!r.fallback, upstreamMs: r.upstreamMs, usage: r.usage, attempts: attempt };
     try {
+      if (r.truncated) throw new CompileError("reply was cut off at the token limit; return a shorter patch touching fewer rules");
       const parsed = parsePatch(r.text);
       const next = mergeHooks(base, parsed.hooks);
       const diff = Object.fromEntries(Object.keys(parsed.hooks).map((k) => [k, lineDiff(base[k as keyof HookSources], parsed.hooks[k])]));

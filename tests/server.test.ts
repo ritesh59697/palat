@@ -65,3 +65,14 @@ test("stub mode makes no upstream call and is labelled stub", async () => {
   assert.equal(r.status, 200); assert.equal(r.body.stub, true); assert.equal(calls.length, 0);
   assert.match(String(r.body.text), /\[stub\]/);
 });
+
+test("fallback answers canned and labelled when upstream fails, never silently", async () => {
+  const bad = (async () => new Response("no", { status: 403 })) as unknown as typeof fetch;
+  const r = await make({ ...ENV, PATCH_FALLBACK: "1" }, bad).patch(body({ request: "coins run away" }), "x");
+  assert.equal(r.status, 200); assert.equal(r.body.fallback, true); assert.equal(r.body.stub, true); assert.equal(r.body.why, "upstream_403");
+});
+test("truncated model reply is flagged", async () => {
+  const f = (async () => new Response(JSON.stringify({ choices: [{ message: { content: "SUMMARY: x" }, finish_reason: "length" }], usage: { prompt_tokens: 1, completion_tokens: 700 } }))) as unknown as typeof fetch;
+  const r = await make(ENV, f).patch(body(), "x");
+  assert.equal(r.body.truncated, true);
+});
