@@ -5,6 +5,12 @@
   "speech_db": -42, "min_region": 0.07, "pad_in": 0.06, "pad_out": 0.14,
   "max_gap": 0.45, "level_db": -23, "level_clip": 5
  },
+ "mix": {
+  "voice_post": "agate=threshold=-46dB:ratio=2.2:range=-20dB:attack=4:release=220:detection=rms,equalizer=f=240:t=q:w=1.1:g=-1,equalizer=f=3200:t=q:w=1.2:g=-1,deesser=i=0.35,acompressor=threshold=-22dB:ratio=1.6:attack=20:release=220:knee=6",
+  "voice_lufs": -18.5, "true_peak_db": -2,
+  "music_under_voice_db": -20, "music_in_gaps_db": -13, "min_gap": 0.7, "fade_down": 0.35, "fade_up": 0.7, "fade_in": 0.6, "fade_out": 1.8
+ },
+ "music": {"bpm": 80, "seed": 7, "lowpass_hz": 2600, "chords": [[50, 57, 61, 66], [47, 54, 57, 62], [43, 50, 54, 59], [45, 52, 59, 61]], "end_chord": [38, 50, 57, 62, 66], "pluck": 0.16, "pad": 0.10, "bass": 0.13, "reverb": 0.35},
  "timing": {"sceneLead": 0.35, "sceneTail": 0.45},
  "scenes": {
   "open": {"range": [1.2, 8.55], "text": "Hi, I am Ritesh. | This is [Palat](/pəlˈʌt/). | It's a game you can change | while you play it."},
