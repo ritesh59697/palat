@@ -1,30 +1,19 @@
 {
- "voice": {
-  "lang": "a",
-  "voice": "af_heart",
-  "speed": 1.0,
-  "repo": "hexgrad/Kokoro-82M"
- },
- "timing": {
-  "phraseGap": 0.22,
-  "sceneLead": 0.35,
-  "sceneTail": 0.5
- },
  "scenes": [
   {
    "id": "open",
    "visual": {
-    "clip": "open-1",
-    "start": 5.0
+    "clip": "open-2",
+    "start": 4.5
    },
-   "narration": "Meet [Palat](/pəlˈʌt/). | A game you rewrite while you play."
+   "narration": "Hi, I am Ritesh. | This is [Palat](/pəlˈʌt/). | It's a game you can change | while you play it."
   },
   {
    "id": "problem",
    "visual": {
     "card": "problem"
    },
-   "narration": "Picture Meera, twelve, at a coding club. | She can say a rule, but she can't code it. | Waiting a minute for an agent kills the fun."
+   "narration": "Imagine Meera. | She is twelve and goes to a coding club. | She knows what she wants | to change in the game, | but she can't write code yet. | And if she has to wait a minute, | the fun is gone."
   },
   {
    "id": "coins",
@@ -32,42 +21,38 @@
     "clip": "coins-8",
     "start": 2.8,
     "zoom": {
-     "in_phrase": 4,
-     "out_phrase": 6,
+     "in_phrase": 2,
+     "out_phrase": 8,
      "ready": "done",
      "center": [
       528,
-      700
+      742
      ],
      "z": 2.4
-    }
+    },
+    "freeze_zoom": true
    },
-   "narration": "This is [Palat](/pəlˈʌt/), live. | She types: coins run away from me. | A model patches one rule. | A sandbox runs thirteen checks. | [1.4 seconds](one point four seconds) end to end. | Served by Ultra-fast DeepSeek, picked by Nexus Auto. | Watch the coins drift away.",
-   "hold": 1.8
+   "narration": "This is the live game. | We type: coins run away from me. | The AI changes only one rule. | Then a sandbox runs | thirteen checks on that rule. | All of this takes [1.4 seconds](one point four seconds). | Here, Nexus Auto picked | Ultra-fast DeepSeek. | Now look, the coins are running away.",
+   "hold": 1.6
   },
   {
    "id": "spikes",
    "visual": {
     "clip": "spikes-2",
-    "start": 3.2,
+    "start": 4.25,
     "zoom": {
      "in_phrase": 1,
-     "out_phrase": 2,
+     "out_phrase": 3,
      "ready": "done",
      "center": [
       528,
-      700
+      742
      ],
      "z": 2.4
     }
    },
-   "narration": "Next: spikes turn into springs. | [1.3 seconds](one point three seconds), and the page measured the change. | Spikes are now springs.",
-   "hold": 1.0,
-   "phrase_after": {
-    "phrase": 1,
-    "event": "done",
-    "pad": 0.2
-   }
+   "narration": "Now let's turn spikes into springs. | [1.3 seconds](one point three seconds), | and the page checked by itself | that the game really changed.",
+   "hold": 0.4
   },
   {
    "id": "safety",
@@ -85,8 +70,8 @@
      "z": 2.4
     }
    },
-   "narration": "Now a bad rule. | This fixed test patch is an infinite loop. | The sandbox kills it after three seconds. | Rolled back. | The game never stopped.",
-   "hold": 3.0
+   "narration": "Now a bad rule. | This is a test where the code never stops. | The sandbox shuts it down | in three seconds. | The old rule comes back, | and the game keeps running.",
+   "hold": 1.5
   },
   {
    "id": "measured",
@@ -94,29 +79,44 @@
     "clip": "measured-1",
     "start": 5.3
    },
-   "narration": "Measured, not claimed. | Twenty direct calls, [median 1.6 seconds](median one point six seconds). | All served by Ultra-fast DeepSeek. | Auto picks the model each time. | Some of my takes landed on another model, in three to four seconds."
+   "narration": "We measured this speed. | Over twenty calls, | the median was [1.6 seconds](one point six seconds), | and all of them ran on | Ultra-fast DeepSeek. | Sometimes Auto picks another model, | and then it takes three to four seconds."
   },
   {
    "id": "nexus",
    "visual": {
-    "card": "nexus"
+    "card": "nexus",
+    "states": [
+     [
+      5,
+      "nexus-ui"
+     ],
+     [
+      6,
+      "nexus-check"
+     ],
+     [
+      7,
+      "nexus-tests"
+     ]
+    ]
    },
-   "narration": "How I built it. | Claude Code, routed through Fireworks Nexus, with the auto model. | The engine, sandbox and proxy came first, before routing. | Then Nexus wrote the interface, the change probe and tests. | The log lists every task and the model that served it."
+   "narration": "I connected Claude Code to Fireworks Nexus, | using the Auto model. | I built the engine, the sandbox, | and the server first, | before connecting Nexus. | After that, Nexus wrote the interface, | the part that checks each change, | and many of the tests. | One test even caught a real bug."
   },
   {
    "id": "favorite",
    "visual": {
     "card": "favorite"
    },
-   "narration": "My favorite feature about Fireworks Nexus is Auto. | I didn't have to choose a model, | and my fastest rule changes took under two seconds.",
-   "hold": 2.5
+   "narration": "My favorite Fireworks feature is Auto. | I didn't have to choose a model. | My fastest rule changes | took less than two seconds.",
+   "hold": 0.8
   },
   {
    "id": "end",
    "visual": {
     "card": "end"
    },
-   "narration": "[Palat](/pəlˈʌt/). | Play it at [palat.onrender.com](palat dot onrender dot com). | Verify it in two minutes, from the readme."
+   "narration": "That was [Palat](/pəlˈʌt/). | You can play it at | [palat.onrender.com](palat dot onrender dot com). | Thank you.",
+   "hold": 1.6
   }
  ]
 }

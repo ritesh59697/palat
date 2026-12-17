@@ -26,9 +26,18 @@ for sc, tl in zip(S["scenes"], TL["scenes"]):
             t_out = ph[z["out_phrase"]]["s"] - tl["start"] - 0.1 if z.get("out_phrase") is not None else tl["narr_end"] - tl["start"]
             r = 0.7; P = f"(clip((t-{t_in:.3f})/{r},0,1)-clip((t-{t_out:.3f})/{r},0,1))"; E = f"({P}*{P}*(3-2*{P}))"
             Z = f"(1+({z['z']}-1)*{E})"; cx, cy = z["center"]
+            if v.get("freeze_zoom"):  # hold the result card still while it is being read, then let the game go on from the same moment
+                k = t_in + r + 0.05; hold = max(0.0, t_out - 0.05 - k); src = v["start"] + k
+                chain = (f"fps={FPS},split[a][b];[a]trim=duration={k:.3f},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={hold:.3f}[a1];[b]trim=start={k:.3f},setpts=PTS-STARTPTS[b1];[a1][b1]concat=n=2:v=1,"
+                         + chain.split(",", 1)[1])
             chain += (f",format=yuv444p,scale=w='{CW}*{Z}':h='{CH}*{Z}':eval=frame:flags=bicubic,"
                       f"crop={CW}:{CH}:x='max(0,min({CW}*({Z}-1),({CW/2}+({cx}-{CW/2})*{E})*{Z}-{CW/2}))':y='max(0,min({CH}*({Z}-1),({CH/2}+({cy}-{CH/2})*{E})*{Z}-{CH/2}))',setsar=1")
         run("-ss", str(v["start"]), "-i", clip, "-vf", chain + ",format=yuv420p", "-an", "-c:v", "libx264", "-crf", "17", "-r", str(FPS), out)
+    elif v.get("states"):  # same card with different rows highlighted, switched on the phrase that mentions them
+        marks = [(0.0, v["card"])] + [(tl["phrases"][i]["s"] - tl["start"], n) for i, n in v["states"]]; ends = [m[0] for m in marks[1:]] + [D]
+        args, f = [], ""
+        for i, ((b, n), e) in enumerate(zip(marks, ends)): args += ["-loop", "1", "-framerate", str(FPS), "-t", f"{e - b:.3f}", "-i", os.path.join(W, f"card-{n}.png")]; f += f"[{i}]"
+        run(*args, "-filter_complex", f + f"concat=n={len(marks)}:v=1,format=yuv420p[o]", "-map", "[o]", "-c:v", "libx264", "-crf", "17", "-r", str(FPS), out)
     else:
         run("-loop", "1", "-framerate", str(FPS), "-t", f"{D:.3f}", "-i", os.path.join(W, f"card-{v['card']}.png"), "-vf", "format=yuv420p", "-c:v", "libx264", "-crf", "17", "-r", str(FPS), out)
     segs.append(out)

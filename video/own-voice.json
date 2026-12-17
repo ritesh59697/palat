@@ -1,0 +1,20 @@
+{
+ "audio": {
+  "pre": "highpass=f=75,afftdn=nr=12:nf=-65:tn=1",
+  "post": "agate=threshold=-46dB:ratio=2.2:range=-20dB:attack=4:release=220:detection=rms,equalizer=f=260:t=q:w=1.1:g=-2,equalizer=f=3400:t=q:w=1.0:g=2.5,deesser=i=0.25,acompressor=threshold=-24dB:ratio=2.6:attack=8:release=160:makeup=3dB",
+  "speech_db": -42, "min_region": 0.07, "pad_in": 0.06, "pad_out": 0.14,
+  "max_gap": 0.45, "level_db": -23, "level_clip": 5
+ },
+ "timing": {"sceneLead": 0.35, "sceneTail": 0.45},
+ "scenes": {
+  "open": {"range": [1.2, 8.55], "text": "Hi, I am Ritesh. | This is [Palat](/pəlˈʌt/). | It's a game you can change | while you play it."},
+  "problem": {"range": [8.7, 23.4], "text": "Imagine Meera. | She is twelve and goes to a coding club. | She knows what she wants | to change in the game, | but she can't write code yet. | And if she has to wait a minute, | the fun is gone."},
+  "coins": {"range": [23.5, 45.6], "cuts": [[43.2, 44.745]], "text": "This is the live game. | We type: coins run away from me. | The AI changes only one rule. | Then a sandbox runs | thirteen checks on that rule. | All of this takes [1.4 seconds](one point four seconds). | Here, Nexus Auto picked | Ultra-fast DeepSeek. | Now look, the coins are running away."},
+  "spikes": {"range": [45.7, 55.6], "text": "Now let's turn spikes into springs. | [1.3 seconds](one point three seconds), | and the page checked by itself | that the game really changed."},
+  "safety": {"range": [56.5, 69.3], "text": "Now a bad rule. | This is a test where the code never stops. | The sandbox shuts it down | in three seconds. | The old rule comes back, | and the game keeps running."},
+  "measured": {"range": [71.4, 87.6], "text": "We measured this speed. | Over twenty calls, | the median was [1.6 seconds](one point six seconds), | and all of them ran on | Ultra-fast DeepSeek. | Sometimes Auto picks another model, | and then it takes three to four seconds."},
+  "nexus": {"range": [88.95, 112.9], "text": "I connected Claude Code to Fireworks Nexus, | using the Auto model. | I built the engine, the sandbox, | and the server first, | before connecting Nexus. | After that, Nexus wrote the interface, | the part that checks each change, | and many of the tests. | One test even caught a real bug."},
+  "favorite": {"range": [113.8, 123.7], "text": "My favorite Fireworks feature is Auto. | I didn't have to choose a model. | My fastest rule changes | took less than two seconds."},
+  "end": {"range": [125.0, 132.4], "text": "That was [Palat](/pəlˈʌt/). | You can play it at | [palat.onrender.com](palat dot onrender dot com). | Thank you."}
+ }
+}

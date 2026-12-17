@@ -30,7 +30,7 @@ svg.mark{{width:72px;height:72px}}
 table{{border-collapse:collapse;width:100%;font-size:36px}}
 th{{font-family:var(--mono);font-weight:500;font-size:21px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line-strong)}}
 td{{padding:17px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}}
-td.n{{font-family:var(--mono);color:var(--muted);width:56px}} td.m{{font-family:var(--mono);font-size:28px}}
+tr.on td{{background:var(--panel);color:var(--accent);box-shadow:inset 0 0 0 100vmax rgba(232,83,29,.07)}} td.n{{font-family:var(--mono);color:var(--muted);width:56px}} td.m{{font-family:var(--mono);font-size:28px}}
 .pill{{display:inline-block;font-family:var(--mono);font-size:22px;border:1px solid var(--line-strong);border-radius:999px;padding:10px 22px;margin-right:14px;background:var(--panel)}}
 </style></head><body>{body}</body></html>"""
 
@@ -38,7 +38,7 @@ CARDS = {}
 CARDS["problem"] = lambda: page(f"""<div class="wrap"><div class="eyebrow">The user (persona)</div>
 <h1>Meera, 12.<br><span class="dim">Coding club, Pune.</span></h1>
 <p class="lead">She can describe a rule: “coins run away from me.” She can’t write it yet. On a hard task an agent can take close to a minute (Fireworks’ own comparison: 56 s vs 12 s on Ultra-fast). By then she has stopped watching.</p></div>""")
-def nexus():
+def nexus(on=()):
     # (label, transcript-derived served-by). Counts come from the .claude-nexus session transcripts (see proof/nexus-log.md).
     rows = [("HTTP API tests", "Ultra-fast DeepSeek, 6 responses"),
             ("Designed interface", "Ultra-fast DeepSeek, 62 responses"),
@@ -46,12 +46,13 @@ def nexus():
             ("Interface v2: one-screen stage, touch, auto-demo", "Ultra-fast DeepSeek 51, glm-5p3 5"),
             ("Change probe, rules in effect, polish", "Ultra-fast DeepSeek 25, glm-5p3 20"),
             ("Safety-net chip, earlier-rule check", "Ultra-fast DeepSeek, 43 responses")]
-    body = "".join(f"<tr><td class='n'>{i+1}</td><td>{html.escape(a)}</td><td class='m'>{html.escape(b)}</td></tr>" for i, (a, b) in enumerate(rows))
+    body = "".join(f"<tr class='{'on' if i+1 in on else ''}'><td class='n'>{i+1}</td><td>{html.escape(a)}</td><td class='m'>{html.escape(b)}</td></tr>" for i, (a, b) in enumerate(rows))
     return page(f"""<div class="wrap" style="justify-content:flex-start;padding-top:56px"><div class="eyebrow">proof/nexus-log.md, one row per task</div>
 <h1 style="font-size:76px">Built with Claude Code through Nexus.</h1>
 <p class="lead" style="font-size:27px;margin:14px 0 22px">Before routing: engine, sandbox, sim gate, proxy, first client. After: the six tasks below, each with the model that served it.</p>
 <table><tr><th>#</th><th>Task Nexus wrote</th><th>Served by</th></tr>{body}</table></div>""")
 CARDS["nexus"] = nexus
+CARDS["nexus-ui"] = lambda: nexus((2, 4)); CARDS["nexus-check"] = lambda: nexus((5,)); CARDS["nexus-tests"] = lambda: nexus((1, 3))
 CARDS["favorite"] = lambda: page("""<div class="wrap"><div class="eyebrow">Fireworks Nexus</div>
 <h1>My favorite feature<br>about Fireworks Nexus is<br><span style="color:var(--accent)">Auto.</span></h1>
 <p class="lead" style="font-size:32px;color:var(--ink);margin-top:44px">I didn’t have to choose a model.</p>

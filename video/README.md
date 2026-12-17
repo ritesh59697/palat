@@ -1,5 +1,11 @@
 # Demo video pipeline (outputs are git-ignored)
 
+**Current cut: `video/palat-demo-own-voice.mp4`** (2:04), narrated by Ritesh in his own voice. The earlier cuts below used an AI voice and must not be submitted.
+
+`VOICE_FILE=<recording> python video/voice_own.py` replaces step 3. It only edits the recording: noise filter, one repeated phrase cut, pauses shortened, volume matched, light EQ and compression. No speech is generated. Settings and caption text are in `own-voice.json`; word times come from Whisper, snapped to voice onsets. Then run steps 4 and 5. The opening uses clip open-2.
+
+## Earlier AI-voice cuts (history)
+
 Draft v2: `video/palat-demo-v2.mp4` (v1 kept as `palat-demo-draft.mp4`), 1920x1080, 30 fps, about 1:45 including a 12 s slot for Ritesh's own line.
 Buildathon asks for: the problem, a walkthrough incl. how Nexus + coding agent/model option were used, a working demo with a real input, and "My favorite feature about Fireworks Nexus is…" with an example from the build. Length limit is still "pending" on their pages.
 
