@@ -6,6 +6,8 @@ Built for the Fireworks Ultra-fast Buildathon (project started Dec 15, 2026). Pe
 
 **Play it:** https://palat.onrender.com (no sign-up; the free server can take a while to wake on the first visit)
 
+**Watch the demo (2:04):** https://youtu.be/rUQ7TtZXVIw
+
 | At a glance | |
 |---|---|
 | **Try this** | Click "coins run away from me", or type your own rule. The coins change while the game keeps running. |
