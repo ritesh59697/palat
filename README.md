@@ -4,6 +4,16 @@ A platformer you rewrite while you play. Type a rule ("coins run away from me");
 
 Built for the Fireworks Ultra-fast Buildathon (project started Dec 15, 2026). Persona: a 12-year-old at a coding club who can say a rule but cannot code it yet.
 
+**Play it:** https://palat.onrender.com (no sign-up; the free server can take a while to wake on the first visit)
+
+| At a glance | |
+|---|---|
+| **Try this** | Click "coins run away from me", or type your own rule. The coins change while the game keeps running. |
+| **Fireworks in the game** | Every typed rule goes to a model through the Fireworks API, which rewrites one game rule (with one retry if the patch fails). In the saved 20-call benchmark the median call took about 1.6 s ([data](proof/latency-bench.jsonl)). |
+| **Fireworks Nexus in the build** | Six coding tasks, including most of the UI and several test files, went through Nexus. Each one is logged with the model that served it ([log](proof/nexus-log.md)). |
+| **When the model is wrong** | Each patch must pass 13 checks in a sandbox first. A bad patch is rejected and the old rules stay. Click "Test the safety net" to see a rollback. |
+| **Tests** | 50, run with `npm test` |
+
 ![brand](brand/hero-coins.png)
 
 ## Verify in 2 minutes
@@ -13,7 +23,7 @@ Built for the Fireworks Ultra-fast Buildathon (project started Dec 15, 2026). Pe
 3. `npm run dev`, open the page, click "coins run away from me". The card shows the served model id, model time, end-to-end time and `13/13` sim checks. Click "Test the safety net": a fixed, deliberately broken rule (an infinite loop, no model call) goes through the real sandbox and must show ROLLED BACK while the game keeps moving. (Free-text requests like "make the game hang" go to the model, which may answer in some other way; the page labels what it did.)
 4. `npm run bench` times 20 direct calls (needs a real key). The page's Measured band is generated from `proof/latency-bench.jsonl` by `npm run bench:summary`.
 
-Live: https://palat.onrender.com (free Render instance, so the first visit after idle takes a while to wake). Check any UI change against the production build (`npm run build && npm start`), because the dev server does not send the production security headers.
+Check any UI change against the production build (`npm run build && npm start`), because the dev server does not send the production security headers.
 
 ## How it works
 
