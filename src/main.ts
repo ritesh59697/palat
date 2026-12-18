@@ -147,6 +147,12 @@ function syncNavHeight(): void {
   document.documentElement.style.setProperty("--nav-h", `${Math.round(height)}px`);
 }
 
+/** On narrow screens the game sits below the prompt: bring it into view so the change is seen. */
+function showGame(): void {
+  const box = canvas.getBoundingClientRect();
+  if (box.bottom > window.innerHeight || box.top < 0) canvas.scrollIntoView({ block: "center" });
+}
+
 async function boot(): Promise<void> {
   updateRulesChip();
   renderRules();
@@ -181,13 +187,13 @@ async function boot(): Promise<void> {
     return swapNow(hooks);
   };
 
-  /** Swap the defaults back in through the same path, then clear every trace of the session's rules. */
+  /** Restart the level on the default rules, then clear every trace of the session's rules. */
   async function resetRules(): Promise<void> {
     if (busy) return;
     busy = true;
     patchSeq += 1; // any probe answer still in flight belongs to rules we just removed
     setBusy(true);
-    const ok = await game.swap(DEFAULT_HOOKS);
+    const ok = await game.reset(DEFAULT_HOOKS);
     busy = false;
     setBusy(false);
     if (!ok) {
@@ -217,6 +223,7 @@ async function boot(): Promise<void> {
     demo.cancel();
     preTracker.reset();
     preCaptureActive = true;
+    showGame();
     const started = performance.now();
     const stopTicker = showPatching(card, text);
     try {

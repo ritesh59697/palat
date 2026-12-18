@@ -75,11 +75,20 @@ export class LiveGame {
   private prev: HookSources | null = null; // rules before the newest swap
   restarts = 0;
   private w: WorkerLike | null = null;
-  private busy = false;
+  private pending = 0;
+  private tail: Promise<unknown> = Promise.resolve();
+  private get busy(): boolean { return this.pending > 0; }
   private spawn: Spawn;
   private onEvent: (e: { type: string; detail?: string }) => void;
   constructor(spawn: Spawn, hooks: HookSources, onEvent: (e: { type: string; detail?: string }) => void = () => {}) {
     this.spawn = spawn; this.onEvent = onEvent; this.lastGood = hooks;
+  }
+  /** The worker answers one question at a time, so a swap must wait for a step already in flight. */
+  private exclusive<T>(job: () => Promise<T>): Promise<T> {
+    this.pending++;
+    const run = this.tail.then(job).finally(() => { this.pending--; });
+    this.tail = run.catch(() => {});
+    return run;
   }
   async start(): Promise<void> {
     this.w = this.spawn();
@@ -90,7 +99,10 @@ export class LiveGame {
   /** Advance the game. Never rejects: on a hang it recovers and keeps the last good world. */
   async step(input: Input, ticks: number, dt: number): Promise<Snapshot | null> {
     if (this.busy || !this.w) return this.world;
-    this.busy = true;
+    return this.exclusive(() => this.doStep(input, ticks, dt));
+  }
+  private async doStep(input: Input, ticks: number, dt: number): Promise<Snapshot | null> {
+    if (!this.w) return this.world;
     try {
       const m = await ask(this.w, { type: "step", input, ticks, dt }, ["frame", "fault"], SANDBOX.stepTimeoutMs);
       if (m.type === "frame") this.world = m.world;
@@ -104,21 +116,34 @@ export class LiveGame {
       this.onEvent({ type: "killed", detail: (err as Error).message });
       if (this.prev) { this.lastGood = this.prev; this.prev = null; }
       await this.start().catch(() => {});
-    } finally { this.busy = false; }
+    }
     return this.world;
   }
   /** Hot-swap rules in the live worker; world state is kept. Resolves false if compile fails. */
-  async swap(hooks: HookSources): Promise<boolean> {
+  swap(hooks: HookSources): Promise<boolean> {
+    return this.exclusive(() => this.doSwap(hooks));
+  }
+  private async doSwap(hooks: HookSources): Promise<boolean> {
     if (!this.w) return false;
     const m = await ask(this.w, { type: "swap", hooks }, ["swapped"], SANDBOX.testTimeoutMs).catch(() => null);
     if (m?.type === "swapped") { this.prev = this.lastGood; this.lastGood = hooks; return true; }
     return false;
   }
+  /** Restart the level with these rules, dropping everything earlier rules left in the world. */
+  reset(hooks: HookSources): Promise<boolean> {
+    return this.exclusive(async () => {
+      if (!this.w) return false;
+      const m = await ask(this.w, { type: "load", hooks }, ["loaded"], SANDBOX.testTimeoutMs).catch(() => null);
+      if (m?.type !== "loaded") return false;
+      this.world = m.world; this.prev = null; this.lastGood = hooks;
+      return true;
+    });
+  }
   /** Go back to the rules that were live before the newest swap. */
-  async rollback(): Promise<boolean> {
+  private async rollback(): Promise<boolean> {
     const back = this.prev ?? this.lastGood;
     this.prev = null;
-    const ok = await this.swap(back);
+    const ok = await this.doSwap(back);
     this.prev = null;
     return ok;
   }

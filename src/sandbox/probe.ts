@@ -122,8 +122,7 @@ function compareMotion(kind: Kind, oldHooks: Hooks, newHooks: Hooks): { changed:
 }
 
 /** 90 ticks holding right with jumps at the configured ticks; returns peak height and final x. */
-function playerRun(hooks: Hooks): { peak: number; x: number } {
-  const w = createWorld();
+function playerRun(hooks: Hooks, w: World = createWorld()): { peak: number; x: number } {
   const startY = w.player.y;
   let peak = 0;
   for (let t = 0; t < PROBE.playerTicks; t++) {
@@ -134,12 +133,78 @@ function playerRun(hooks: Hooks): { peak: number; x: number } {
   return { peak, x: w.player.x };
 }
 
+/** Looks and size a rule gives the player standing still, then running, plus the sky. */
+function playerLooks(hooks: Hooks): Record<string, string> {
+  const w = createWorld();
+  const look = () => `${w.player.color ?? "default colour"}, alpha ${num(Number(w.player.alpha ?? 1))}`;
+  for (let t = 0; t < PROBE.motionTicks; t++) step(w, hooks, idle(), GAME.tickSeconds);
+  const still = look();
+  for (let t = 0; t < PROBE.touchTicks; t++) step(w, hooks, { ...idle(), right: true }, GAME.tickSeconds);
+  return {
+    "player standing still": still,
+    "player running": look(),
+    "player size": `${num(w.player.w)}x${num(w.player.h)}`,
+    sky: String(w.background ?? "default colour"),
+  };
+}
+
+/** Jump peak after touching one coin, for rules that reward collecting. */
+function peakAfterCoin(hooks: Hooks): number {
+  const w = createWorld();
+  const coin = w.entities.find((e) => e.kind === "coin");
+  if (coin) hooks.onTouch(w, coin);
+  // Keep only the ground, so a platform overhead cannot cap the jump and hide the difference.
+  w.platforms = w.platforms.filter((p) => p.y > w.player.y);
+  return playerRun(hooks, w).peak;
+}
+
+/** Player look a few ticks in, with or without a coin touched first. */
+function lookAroundCoin(hooks: Hooks, touch: boolean): string {
+  const w = createWorld();
+  const coin = w.entities.find((e) => e.kind === "coin");
+  if (coin && touch) hooks.onTouch(w, coin);
+  for (let t = 0; t < PROBE.touchTicks; t++) step(w, hooks, idle(), GAME.tickSeconds);
+  return `${w.player.color ?? "default colour"}, alpha ${num(Number(w.player.alpha ?? 1))}`;
+}
+
+/** Looks of the first entity of `kind` after a few idle ticks. */
+function entityLook(kind: Kind, hooks: Hooks): string {
+  const w = createWorld();
+  const id = w.entities.find((e) => e.kind === kind)?.id;
+  for (let t = 0; t < PROBE.touchTicks; t++) step(w, hooks, idle(), GAME.tickSeconds);
+  const e = w.entities.find((x) => x.id === id);
+  return e ? `${e.color ?? "default colour"}, alpha ${num(Number(e.alpha ?? 1))}` : "gone";
+}
+
+/** How many entities of each kind exist after a second of standing still. */
+function census(hooks: Hooks): Map<Kind, number> {
+  const w = createWorld();
+  for (let t = 0; t < PROBE.motionTicks; t++) step(w, hooks, idle(), GAME.tickSeconds);
+  const counts = new Map<Kind, number>();
+  for (const e of w.entities) counts.set(e.kind, (counts.get(e.kind) ?? 0) + 1);
+  return counts;
+}
+
 function comparePlayer(oldHooks: Hooks, newHooks: Hooks): { changed: boolean; notes: string[] } {
   const before = playerRun(oldHooks);
   const after = playerRun(newHooks);
   const notes: string[] = [];
   if (!near(before.peak, after.peak)) notes.push(`jump peak ${num(after.peak)} px (was ${num(before.peak)} px)`);
   if (!near(before.x, after.x)) notes.push(`player x ${num(after.x)} px (was ${num(before.x)} px)`);
+  if (near(before.peak, after.peak)) {
+    const oldPeak = peakAfterCoin(oldHooks);
+    const newPeak = peakAfterCoin(newHooks);
+    if (!near(oldPeak, newPeak)) notes.push(`after a coin: jump peak ${num(newPeak)} px (was ${num(oldPeak)} px)`);
+  }
+  const touched = lookAroundCoin(newHooks, true);
+  const untouched = lookAroundCoin(newHooks, false);
+  if (touched !== untouched && touched !== lookAroundCoin(oldHooks, true)) {
+    notes.push(`player after a coin: ${touched} (without one: ${untouched})`);
+  }
+  const oldLooks = playerLooks(oldHooks);
+  for (const [what, value] of Object.entries(playerLooks(newHooks))) {
+    if (value !== oldLooks[what]) notes.push(`${what}: ${value} (was ${oldLooks[what]})`);
+  }
   return { changed: notes.length > 0, notes };
 }
 
@@ -156,8 +221,20 @@ export function runProbe(oldSources: HookSources, newSources: HookSources): Prob
   for (const kind of present) {
     const touch = compareTouch(kind, oldHooks, newHooks);
     const motion = compareMotion(kind, oldHooks, newHooks);
-    if (touch.changed || motion.changed) kinds.push(kind);
-    notes.push(...touch.notes, ...motion.notes);
+    const oldLook = entityLook(kind, oldHooks);
+    const newLook = entityLook(kind, newHooks);
+    const lookNotes = oldLook === newLook ? [] : [`${kind} look: ${newLook} (was ${oldLook})`];
+    if (touch.changed || motion.changed || lookNotes.length > 0) kinds.push(kind);
+    notes.push(...touch.notes, ...motion.notes, ...lookNotes);
+  }
+  const oldCount = census(oldHooks);
+  const newCount = census(newHooks);
+  for (const kind of new Set([...oldCount.keys(), ...newCount.keys()])) {
+    const before = oldCount.get(kind) ?? 0;
+    const after = newCount.get(kind) ?? 0;
+    if (before === after) continue;
+    if (!kinds.includes(kind)) kinds.push(kind);
+    notes.push(`${kind} count after one second: ${after} (was ${before})`);
   }
   const player = comparePlayer(oldHooks, newHooks);
   notes.push(...player.notes);

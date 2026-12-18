@@ -1,4 +1,4 @@
-import { createWorld, restore, snapshot, step } from "../engine/engine.ts";
+import { clearLooks, createWorld, restore, snapshot, step } from "../engine/engine.ts";
 import { DEFAULT_HOOKS } from "../engine/defaults.ts";
 import type { Hooks, HookSources, Input, Snapshot, World } from "../engine/types.ts";
 import { compileHooks, CompileError } from "./compile.ts";
@@ -32,6 +32,7 @@ export function createSandbox(post: (m: FromWorker) => void) {
         post({ type: "loaded", world: snapshot(world) });
       } else if (m.type === "swap") {
         hooks = compileHooks(m.hooks);
+        clearLooks(world);
         post({ type: "swapped" });
       } else if (m.type === "test") {
         post({ type: "report", report: runSim(compileHooks(m.hooks)) });

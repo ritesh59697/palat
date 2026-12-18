@@ -36,6 +36,8 @@ export const SANDBOX = {
   stepTimeoutMs: 250,
   maxHookChars: 4000,
   minRunDistance: 120,
+  maxSpeed: 6000, // px/s; faster than this means a rule compounds every tick
+  maxSize: 1200, // px; same idea for a width or height
 } as const;
 
 export type Cfg = typeof GAME;

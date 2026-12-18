@@ -102,7 +102,7 @@ export function showProbe(card: HTMLElement, probe: ProbeResult): void {
   line.className = "card-note mono card-probe-line";
   line.dataset.probe = "";
   if (probe.kinds.length === 0 && !probe.player) {
-    line.textContent = "No visible change measured";
+    line.textContent = "The automatic check saw no change. Some rules only show while you play, so try it.";
   } else {
     const parts: string[] = [...probe.kinds];
     if (probe.player) parts.push("player");
@@ -137,7 +137,7 @@ export function showReset(card: HTMLElement): void {
   card.hidden = false;
   card.innerHTML = `
     <div class="card-head"><span class="chip chip-ok mono">Reset</span></div>
-    <p class="card-summary">The default rules are live again. Rules in effect is empty.</p>`;
+    <p class="card-summary">The level restarted with the default rules.</p>`;
   pulse(card);
 }
 

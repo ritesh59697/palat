@@ -622,7 +622,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + var(--s4)); }
 .footer p { font-size: var(--ui); line-height: 1.5; color: var(--muted); }
 
 /* Responsive */
-@media (min-width: 1100px) {
+@media (min-width: 960px) {
   .stage {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     grid-template-areas: "copy game" "after game";
@@ -630,7 +630,7 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + var(--s4)); }
     row-gap: var(--s4);
   }
 }
-@media (max-height: 880px) and (min-width: 1100px) {
+@media (max-height: 880px) and (min-width: 960px) {
   :root { --art-h: clamp(90px, 8vw, 120px); }
   .stage-section { padding-top: var(--s4); }
   .stage-copy .lead { font-size: var(--body); }
@@ -638,6 +638,11 @@ section[id] { scroll-margin-top: calc(var(--nav-h) + var(--s4)); }
   .prompt-bar { margin-top: var(--s3); }
   .patch-card { padding: var(--s3); }
   .card-summary { margin-top: var(--s2); }
+}
+/* Short laptop screens: the ground and the player must stay above the fold */
+@media (max-height: 800px) and (min-width: 960px) {
+  .art-row { display: none; }
+  #game { max-height: calc(100vh - 170px); max-width: calc((100vh - 170px) * 1.6); }
 }
 @media (max-width: 900px) {
   .steps { grid-template-columns: 1fr; gap: var(--s6); }

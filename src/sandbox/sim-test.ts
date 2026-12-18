@@ -30,10 +30,20 @@ function invariants(w: World): string | null {
   const p = w.player;
   if (!p || typeof p !== "object") return "player missing";
   if (!finite(p.x, p.y, p.vx, p.vy, p.score, p.lives)) return "player has a non-finite number";
+  if (!finite(p.w, p.h)) return "player has a non-finite size";
+  const runaway = (t: { vx: number; vy: number; w: number; h: number }): string | null => {
+    const speed = Math.max(Math.abs(t.vx), Math.abs(t.vy));
+    if (speed > SANDBOX.maxSpeed) return `speed ${speed.toExponential(1)} px/s is over ${SANDBOX.maxSpeed}; the rule runs every tick, so set a fixed value instead of multiplying the last one`;
+    if (Math.max(t.w, t.h) > SANDBOX.maxSize) return `size is over ${SANDBOX.maxSize} px; the rule runs every tick, so set a fixed size instead of growing the last one`;
+    return null;
+  };
+  const fast = runaway(p);
+  if (fast) return `player ${fast}`;
   if (Math.abs(p.y) > GAME.worldH * 10 || Math.abs(p.x) > GAME.worldW * 10) return "player left the world";
   if (!Array.isArray(w.entities)) return "entities is not a list";
   if (w.entities.length > GAME.maxEntities) return `entity count ${w.entities.length} over cap ${GAME.maxEntities}`;
   for (const e of w.entities) if (!finite(e.x, e.y, e.vx, e.vy, e.w, e.h)) return `entity ${e.id} (${e.kind}) has a non-finite number`;
+  for (const e of w.entities) { const bad = runaway(e); if (bad) return `${e.kind} ${bad}`; }
   if (!["playing", "won", "lost"].includes(w.status)) return `bad status "${String(w.status)}"`;
   return null;
 }

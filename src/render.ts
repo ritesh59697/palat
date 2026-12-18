@@ -1,4 +1,4 @@
-import type { Entity, Player, Snapshot } from "./engine/types.ts";
+import type { Entity, Look, Player, Snapshot } from "./engine/types.ts";
 
 interface Palette {
   sunken: string; panel: string; ink: string; accent: string;
@@ -24,6 +24,26 @@ function palette(): Palette {
     label: px("--label"), ui: px("--ui"), hud: px("--hud"), rInner: px("--r-inner"),
   };
   return cached;
+}
+
+/** A colour written by a rule is used only if the browser accepts it as a CSS colour. */
+function ruleColor(value: unknown): string | null {
+  return typeof value === "string" && CSS.supports("color", value) ? value : null;
+}
+
+function ruleAlpha(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+}
+
+/** True when a rule painted the sky dark, so ink shapes need the cream colour to stay readable. */
+function isDark(ctx: CanvasRenderingContext2D, color: string): boolean {
+  ctx.save();
+  ctx.fillStyle = color;
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(ctx.fillStyle));
+  ctx.restore();
+  if (!hex) return false;
+  const [r, g, b] = hex.slice(1).map((part) => Number.parseInt(part, 16) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.35;
 }
 
 function dotGrid(ctx: CanvasRenderingContext2D, cam: number, viewW: number, viewH: number, c: Palette): void {
@@ -137,7 +157,7 @@ function drawFlag(ctx: CanvasRenderingContext2D, e: Entity, c: Palette): void {
   ctx.fill();
 }
 
-function drawEntity(ctx: CanvasRenderingContext2D, e: Entity, c: Palette): void {
+function drawShape(ctx: CanvasRenderingContext2D, e: Entity, c: Palette): void {
   switch (e.kind) {
     case "coin": return drawCoin(ctx, e, c);
     case "walker": return drawWalker(ctx, e, c);
@@ -148,14 +168,28 @@ function drawEntity(ctx: CanvasRenderingContext2D, e: Entity, c: Palette): void 
   }
 }
 
+/** Each kind has one main colour; a rule's colour replaces that one and keeps the line work. */
+const MAIN_COLOR: Record<Entity["kind"], "accent" | "panel" | "ink"> = {
+  coin: "accent", walker: "panel", flyer: "ink", spike: "ink", spring: "accent", flag: "accent",
+};
+
+function drawEntity(ctx: CanvasRenderingContext2D, e: Entity & Look, c: Palette): void {
+  const color = ruleColor(e.color);
+  ctx.save();
+  ctx.globalAlpha = ruleAlpha(e.alpha);
+  drawShape(ctx, e, color ? { ...c, [MAIN_COLOR[e.kind]]: color } : c);
+  ctx.restore();
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, p: Player, time: number, moveSpeed: number, c: Palette): void {
   ctx.save();
-  if (p.invuln > 0 && Math.floor(time * 10) % 2 === 0) ctx.globalAlpha = 0.35;
+  const blink = p.invuln > 0 && Math.floor(time * 10) % 2 === 0 ? 0.35 : 1;
+  ctx.globalAlpha = ruleAlpha(p.alpha) * blink;
 
   const radius = Math.min(p.w, p.h) * 0.25;
   ctx.beginPath();
   ctx.roundRect(p.x, p.y, p.w, p.h, radius);
-  ctx.fillStyle = c.ink;
+  ctx.fillStyle = ruleColor(p.color) ?? c.ink;
   ctx.fill();
 
   // Scarf: trails opposite to motion, waves a little with time.
@@ -281,7 +315,8 @@ export function draw(
   const cam = Math.max(0, Math.min(w.cfg.worldW - viewW, w.player.x - viewW / 2));
 
   ctx.clearRect(0, 0, viewW, viewH);
-  ctx.fillStyle = c.sunken;
+  const sky = ruleColor(w.background);
+  ctx.fillStyle = sky ?? c.sunken;
   ctx.fillRect(0, 0, viewW, viewH);
   dotGrid(ctx, cam, viewW, viewH, c);
 
@@ -294,8 +329,10 @@ export function draw(
     ctx.fillStyle = c.panel;
     ctx.fillRect(p.x, p.y, p.w, 2);
   }
-  for (const e of w.entities) drawEntity(ctx, e, c);
-  drawPlayer(ctx, w.player, w.time, w.cfg.moveSpeed, c);
+  // Coins and walkers carry their own light fill; the other shapes swap ink for cream on a dark sky.
+  const flipped: Palette = sky && isDark(ctx, sky) ? { ...c, ink: c.panel, panel: c.ink } : c;
+  for (const e of w.entities) drawEntity(ctx, e, e.kind === "coin" || e.kind === "walker" ? c : flipped);
+  drawPlayer(ctx, w.player, w.time, w.cfg.moveSpeed, flipped);
   if (halo != null) {
     const list: readonly Halo[] = Array.isArray(halo) ? halo : [halo as Halo];
     for (const h of list) drawHalos(ctx, w, h, c);

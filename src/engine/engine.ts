@@ -53,6 +53,12 @@ export function snapshot(w: World): Snapshot {
 }
 export function restore(s: Snapshot): World { return attach(structuredClone(s)); }
 
+/** Drop every look the old rules set, so a removed rule leaves no paint behind. */
+export function clearLooks(w: World): void {
+  delete w.background;
+  for (const thing of [w.player, ...w.entities]) { delete thing.color; delete thing.alpha; }
+}
+
 /** Rules can push entities anywhere; the engine keeps them in the world and out of the floor and platforms. */
 function keepOutOfSolids(w: World, e: Entity): void {
   e.x = Math.max(0, Math.min(w.cfg.worldW - e.w, e.x));
