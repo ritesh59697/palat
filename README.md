@@ -4,7 +4,7 @@ A platformer you rewrite while you play. Type a rule ("coins run away from me");
 
 Built for the Fireworks Ultra-fast Buildathon (project started Dec 15, 2026). Persona: a 12-year-old at a coding club who can say a rule but cannot code it yet.
 
-**Play it:** https://palat.onrender.com (no sign-up; the free server can take a while to wake on the first visit)
+**Play it:** https://palat-h67c.onrender.com (no sign-up)
 
 **Watch the demo (2:04):** https://youtu.be/W8JAqCIt2q8
 

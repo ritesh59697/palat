@@ -1,4 +1,4 @@
-# Deploy notes (live: https://palat.onrender.com, Render Blueprint in render.yaml)
+# Deploy notes (live: https://palat-h67c.onrender.com in Render workspace "ritesh", kept awake by UptimeRobot on /api/health; old copy https://palat.onrender.com in "My Workspace" stays up because the video shows it. Render Blueprint in render.yaml)
 
 ## Host: any Node host that runs a long-lived process
 The server keeps the rate limit and spend cap in memory, so it must be one persistent process. Serverless hosts (Vercel/Netlify functions) would reset the cap on every cold start, so avoid them for the API. Candidates: Render web service (git-based, simplest), Fly.io (deploys from the laptop with `fly deploy`, no GitHub needed), Railway. Recommendation: Render, because the repo has to be public for judging anyway. Free-tier services sleep when idle, so the first visit is slow: wake it before the demo and during judging, or use the cheapest always-on plan.
